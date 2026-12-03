@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "webcal",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "news": {
+      "1.5.0": {
+        "en": "Fix Error of changing SingleDate in Recuration #152\nFix error in compact mode  #161\nadd event-update function for JS\nresolve dependecies \nAdapter requires node.js >= 22 now.",
+        "de": "Fix: Änderung von SingleDate in Recuration #152\nFehler im Kompaktmodus behoben #161\nEvent-Update für JS hinzufügen\nAbhängigkeiten lösen \nAdapter benötigt jetzt node.js >= 22.",
+        "ru": "Исправить ошибку изменения SingleDate в рекурсии #152\nИсправить ошибку в компактном режиме #161\nдобавить функцию обновления событий для JS\nурегулирование зависимостей \nТеперь для адаптера требуется файл node.js >= 22.",
+        "pt": "Corrigir erro ao mudar SingleDate na recuração #152\nCorrige erro no modo compacto #161\nadicionar função de atualização para JS\nresolver dependências \nO adaptador exige node.js >= 2.",
+        "nl": "Fout herstellen bij het wijzigen van SingleDate in Recuration #152\nFout herstellen in compacte modus #161\nevent-update-functie voor JS toevoegen\nafhankelijkheden oplossen \nVoor de adapter is nu node.js >= 22 nodig.",
+        "fr": "Corriger la modification de SingleDate dans Recuration #152\nCorriger une erreur en mode compact #161\najouter la fonction Event Update pour JS\nrésoudre les dépendances \nAdapter nécessite node.js >= 22.",
+        "it": "Correzione del cambio di SingleDate in Recuration #152\nCorreggere l'errore #161\naggiungere event-update per JS\nrisolvere dipendenze \nAdapter richiede node.js >= 2 ora.",
+        "es": "Corregir error al cambiar SingleDate en Recuration #152\nCorregir error en modo compacto #161\nañadir función event-update para JS\nresolver dependencias \nEl adaptador necesita node.js >= 22 ahora.",
+        "pl": "Napraw błąd zmiany SingleDate w rekurencji #152\nNapraw błąd w trybie kompaktowym #161\ndodaj funkcję aktualizacji zdarzeń dla JS\nrozwiązywanie zależności \nAdapter wymaga teraz node.js >= 22.",
+        "uk": "Виправлено помилку зміни SingleDate в рекурації #152\nВиправлення помилки в компактному режимі #161\nдодати функцію оновлення подій для JS\nвирішити залежність \nТепер адаптер вимагає node.js >= 22.",
+        "zh-cn": "修复在递归中更改 SingleDate 的错误 #152\n修复紧凑模式下的错误 #161\n为 JS 添加事件更新功能\n解决依赖关系 \n适配器现在需要 node.js >= 22。"
+      },
       "1.4.0": {
         "en": "add color,location and organizer for craeting Event\nadd fix for invalid apple calender data",
         "de": "farbe, Standort und Organisator für Craeting Event hinzufügen\nhinzufügen fix für ungültige apfelkalanderdaten",

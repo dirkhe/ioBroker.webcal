@@ -1,5 +1,5 @@
 import type { AdapterInstance } from '@iobroker/adapter-core';
-import { calendar_v3, google } from 'googleapis';
+import { google, type calendar_v3 } from 'googleapis';
 import { CalendarEvent, type ICalendarTimeRangObj } from './calendarManager';
 //const scope = "https://www.googleapis.com/auth/calendar";
 

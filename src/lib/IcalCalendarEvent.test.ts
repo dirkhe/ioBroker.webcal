@@ -142,6 +142,160 @@ describe('IcalCalendarEvent', () => {
             const restarted = ev!.getNextTimeObj(true);
             expect(restarted?.startDate.toISOString()).to.equal('2025-06-10T09:00:00.000Z');
         });
+
+        it('applies modified startDate and endDate for a single changed occurrence (issue #152)', () => {
+            const icsWithModifiedOccurrence = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Test//Test//EN',
+                'BEGIN:VTIMEZONE',
+                'TZID:Europe/Berlin',
+                'BEGIN:DAYLIGHT',
+                'TZOFFSETFROM:+0100',
+                'TZOFFSETTO:+0200',
+                'TZNAME:CEST',
+                'DTSTART:19700329T020000',
+                'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU',
+                'END:DAYLIGHT',
+                'BEGIN:STANDARD',
+                'TZOFFSETFROM:+0200',
+                'TZOFFSETTO:+0100',
+                'TZNAME:CET',
+                'DTSTART:19701025T030000',
+                'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU',
+                'END:STANDARD',
+                'END:VTIMEZONE',
+                'BEGIN:VEVENT',
+                'UID:issue-152',
+                'SUMMARY:Sonntagstermin',
+                'DTSTART;TZID=Europe/Berlin:20260816T120000',
+                'DTEND;TZID=Europe/Berlin:20260816T130000',
+                'RRULE:FREQ=WEEKLY;COUNT=3',
+                'END:VEVENT',
+                'BEGIN:VEVENT',
+                'UID:issue-152',
+                'RECURRENCE-ID;TZID=Europe/Berlin:20260823T120000',
+                'SUMMARY:Sonntagstermin',
+                'DTSTART;TZID=Europe/Berlin:20260823T150000',
+                'DTEND;TZID=Europe/Berlin:20260823T163000',
+                'END:VEVENT',
+                'END:VCALENDAR',
+            ].join('\r\n');
+
+            const start = new Date('2026-08-16T00:00:00Z');
+            const end = new Date('2026-08-31T23:59:59Z');
+            const ev = IcalCalendarEvent.fromData(icsWithModifiedOccurrence, 'radical', start, end);
+
+            expect(ev).to.not.equal(null);
+            const occurrences: Array<{ start: string; end: string }> = [];
+            let current = ev!.getNextTimeObj(true);
+            while (current) {
+                occurrences.push({
+                    start: current.startDate.toISOString(),
+                    end: current.endDate.toISOString(),
+                });
+                current = ev!.getNextTimeObj(false);
+            }
+
+            expect(occurrences).to.deep.equal([
+                { start: '2026-08-16T10:00:00.000Z', end: '2026-08-16T11:00:00.000Z' },
+                { start: '2026-08-23T13:00:00.000Z', end: '2026-08-23T14:30:00.000Z' },
+                { start: '2026-08-30T10:00:00.000Z', end: '2026-08-30T11:00:00.000Z' },
+            ]);
+        });
+
+        it('finds master VEVENT even when exception VEVENT appears first in ICS', () => {
+            const icsExceptionFirst = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Test//Test//EN',
+                'BEGIN:VEVENT',
+                'UID:order-test',
+                'RECURRENCE-ID:20260823T120000Z',
+                'SUMMARY:Serie',
+                'DTSTART:20260824T090000Z',
+                'DTEND:20260824T100000Z',
+                'END:VEVENT',
+                'BEGIN:VEVENT',
+                'UID:order-test',
+                'SUMMARY:Serie',
+                'DTSTART:20260816T120000Z',
+                'DTEND:20260816T130000Z',
+                'RRULE:FREQ=WEEKLY;COUNT=3',
+                'END:VEVENT',
+                'END:VCALENDAR',
+            ].join('\r\n');
+
+            const ev = IcalCalendarEvent.fromData(
+                icsExceptionFirst,
+                'radical',
+                new Date('2026-08-16T00:00:00Z'),
+                new Date('2026-08-31T23:59:59Z'),
+            );
+
+            expect(ev).to.not.equal(null);
+            const starts: string[] = [];
+            let current = ev!.getNextTimeObj(true);
+            while (current) {
+                starts.push(current.startDate.toISOString());
+                current = ev!.getNextTimeObj(false);
+            }
+
+            expect(starts).to.deep.equal([
+                '2026-08-16T12:00:00.000Z',
+                '2026-08-24T09:00:00.000Z',
+                '2026-08-30T12:00:00.000Z',
+            ]);
+        });
+
+        it('handles modified occurrence moved backward into range and skips occurrences moved out of range', () => {
+            const icsMovedAcrossRange = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Test//Test//EN',
+                'BEGIN:VEVENT',
+                'UID:moved-range',
+                'SUMMARY:Serie',
+                'DTSTART:20260816T120000Z',
+                'DTEND:20260816T130000Z',
+                'RRULE:FREQ=WEEKLY',
+                'END:VEVENT',
+                // Aug 23 moved OUT of range (to Sep 05)
+                'BEGIN:VEVENT',
+                'UID:moved-range',
+                'RECURRENCE-ID:20260823T120000Z',
+                'SUMMARY:Serie',
+                'DTSTART:20260905T120000Z',
+                'DTEND:20260905T130000Z',
+                'END:VEVENT',
+                // Aug 30 (originally out of range) moved INTO range (to Aug 22)
+                'BEGIN:VEVENT',
+                'UID:moved-range',
+                'RECURRENCE-ID:20260830T120000Z',
+                'SUMMARY:Serie',
+                'DTSTART:20260822T150000Z',
+                'DTEND:20260822T160000Z',
+                'END:VEVENT',
+                'END:VCALENDAR',
+            ].join('\r\n');
+
+            const ev = IcalCalendarEvent.fromData(
+                icsMovedAcrossRange,
+                'radical',
+                new Date('2026-08-16T00:00:00Z'),
+                new Date('2026-08-25T23:59:59Z'),
+            );
+
+            expect(ev).to.not.equal(null);
+            const starts: string[] = [];
+            let current = ev!.getNextTimeObj(true);
+            while (current) {
+                starts.push(current.startDate.toISOString());
+                current = ev!.getNextTimeObj(false);
+            }
+
+            expect(starts).to.deep.equal(['2026-08-16T12:00:00.000Z', '2026-08-22T15:00:00.000Z']);
+        });
     });
 
     describe('getAllIcalCalendarEvents', () => {
@@ -155,6 +309,38 @@ describe('IcalCalendarEvent', () => {
             const filtered = getAllIcalCalendarEvents(sampleMultiEventIcs, 'cal', start, end, true);
             expect(filtered).to.have.lengthOf(1);
             expect(filtered[0].summary).to.equal('In Range');
+        });
+
+        it('does not duplicate exception VEVENTs when master VEVENT with same UID is present', () => {
+            const icsWithException = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Test//Test//EN',
+                'BEGIN:VEVENT',
+                'UID:ro-series',
+                'SUMMARY:Serie',
+                'DTSTART:20250610T100000Z',
+                'DTEND:20250610T110000Z',
+                'RRULE:FREQ=DAILY;COUNT=2',
+                'END:VEVENT',
+                'BEGIN:VEVENT',
+                'UID:ro-series',
+                'RECURRENCE-ID:20250611T100000Z',
+                'SUMMARY:Serie Verschoben',
+                'DTSTART:20250611T140000Z',
+                'DTEND:20250611T150000Z',
+                'END:VEVENT',
+                'END:VCALENDAR',
+            ].join('\r\n');
+
+            const events = getAllIcalCalendarEvents(
+                icsWithException,
+                'cal',
+                new Date('2025-06-09T00:00:00Z'),
+                new Date('2025-06-15T23:59:59Z'),
+                false,
+            );
+            expect(events).to.have.lengthOf(1);
         });
 
         it('returns empty array and logs error on malformed ICS', () => {

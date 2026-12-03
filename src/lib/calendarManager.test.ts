@@ -308,6 +308,41 @@ describe('calendarManager', () => {
             expect(addSpy2.callCount).to.equal(0);
             expect(Object.keys(matchingEvent.stateValues).map(Number)).to.deep.equal([0, 2]);
         });
+
+        it('evaluates per-occurrence summary and description overrides during searchForEvents', () => {
+            class OverrideCalendarEvent extends TestCalendarEvent {
+                override hasOccurrenceOverrides(): boolean {
+                    return true;
+                }
+            }
+
+            const calEv = new OverrideCalendarEvent(new Date('2025-06-15'), 'home', 'uid-2', 'Sport', '', [
+                {
+                    startDate: new Date('2025-06-10T18:00:00'),
+                    endDate: new Date('2025-06-10T19:00:00'),
+                },
+                {
+                    startDate: new Date('2025-06-11T15:00:00'),
+                    endDate: new Date('2025-06-11T16:00:00'),
+                    summary: 'Sondertraining',
+                    description: 'Turnhalle',
+                },
+            ]);
+
+            const sportEvent = new Event({ name: 'Sport' });
+            const specialEvent = new Event({ name: 'Sondertraining' });
+
+            calEv.searchForEvents({
+                sport: sportEvent,
+                special: specialEvent,
+            });
+
+            expect(Object.keys(sportEvent.stateValues).map(Number)).to.deep.equal([0]);
+            expect(Object.keys(specialEvent.stateValues).map(Number)).to.deep.equal([1]);
+            expect(specialEvent.stateValues[1][0].summary).to.equal('Sondertraining');
+            expect(specialEvent.stateValues[1][0].startTime).to.equal('15:00');
+            expect(specialEvent.stateValues[1][0].endTime).to.equal('16:00');
+        });
     });
 
     describe('CalendarManager', () => {

@@ -203,6 +203,7 @@ This project uses the following components:
   * ()
 -->
 ### **WORK IN PROGRESS**
+* (dirkhe) Fix Error of changing SingleDate in Recuration #152
 * (dirkhe) Fix error in compact mode  #161
 * (dirkhe) add event-update function for JS
 * (dirkhe) resolve dependecies 

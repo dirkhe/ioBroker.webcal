@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "webcal",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "news": {
+      "1.5.1": {
+        "en": "changed NPM Security\nfix linting",
+        "de": "NPM Security geändert\nFix Linting",
+        "ru": "изменена безопасность NPM\nисправить ворсинки",
+        "pt": "mudou NPM Security\nfixar fiapos",
+        "nl": "NPM Security gewijzigd\npluizen repareren",
+        "fr": "sécurité NPM modifiée\nfix linting",
+        "it": "NPM Security modificato\nfix linting",
+        "es": "cambió NPM Security\npelusa fija",
+        "pl": "zmieniono zabezpieczenie NPM\nnapraw podszewkę",
+        "uk": "змінено безпеку NPM\nзакріпити ворсинки",
+        "zh-cn": "更改了 NPM 安全性\n修复绒毛"
+      },
       "1.5.0": {
         "en": "Fix Error of changing SingleDate in Recuration #152\nFix error in compact mode  #161\nadd event-update function for JS\nresolve dependecies \nAdapter requires node.js >= 22 now.",
         "de": "Fix: Änderung von SingleDate in Recuration #152\nFehler im Kompaktmodus behoben #161\nEvent-Update für JS hinzufügen\nAbhängigkeiten lösen \nAdapter benötigt jetzt node.js >= 22.",
@@ -80,19 +93,6 @@
         "pl": "poprawić wylogowanie\npassort fix nie został zapisany",
         "uk": "покращити залогу\nфіксований пасорт не зберігався",
         "zh-cn": "改进伐木\n固定传感器没有存储"
-      },
-      "1.3.6": {
-        "en": "fix bug in repeated events",
-        "de": "fehler in wiederholten ereignissen beheben",
-        "ru": "исправление ошибки в повторяющихся событиях",
-        "pt": "corrigir o erro em eventos repetidos",
-        "nl": "fout herstellen in herhaalde gebeurtenissen",
-        "fr": "correction du bug dans les événements répétés",
-        "it": "correggere bug in eventi ripetuti",
-        "es": "solucionar fallos en eventos repetidos",
-        "pl": "naprawić błąd w powtarzanych zdarzeniach",
-        "uk": "виправлення помилок в повторних подіях",
-        "zh-cn": "在重复发生的事件中修正错误"
       }
     },
     "titleLang": {

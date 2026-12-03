@@ -142,12 +142,12 @@ class Event {
     this.nowFlag = null;
   }
   syncFlags() {
-    adapter.getStatesAsync(`${Event.namespace + this.id}.*`).then((states) => {
+    void adapter.getStatesAsync(`${Event.namespace + this.id}.*`).then((states) => {
       if (states) {
         for (const stateId in states) {
           const evID = parseInt(stateId.split(".").pop() || "0", 10);
           if (!isNaN(evID)) {
-            adapter.setStateChangedAsync(stateId, (this.stateValues[evID] || []).join(", "), true);
+            void adapter.setStateChangedAsync(stateId, (this.stateValues[evID] || []).join(", "), true);
           }
         }
       }
@@ -171,8 +171,8 @@ class Event {
         }
       }
     }
-    adapter.setStateChangedAsync(`${Event.namespace + this.id}.data`, JSON.stringify(jsonData), true);
-    adapter.setStateChangedAsync(
+    void adapter.setStateChangedAsync(`${Event.namespace + this.id}.data`, JSON.stringify(jsonData), true);
+    void adapter.setStateChangedAsync(
       `${Event.namespace + this.id}.next`,
       next.getFullYear() < 9999 ? next.toISOString() : "",
       true
@@ -219,7 +219,7 @@ class Event {
         }
       }
     }
-    adapter.setStateChangedAsync(`${Event.namespace + this.id}.now`, stateText, true);
+    void adapter.setStateChangedAsync(`${Event.namespace + this.id}.now`, stateText, true);
   }
 }
 class EventManager {
@@ -269,12 +269,12 @@ class EventManager {
           const evID = eventObj._id.split(".").pop() || "";
           if (this.events[evID]) {
             delete allEventIDs[evID];
-            adapter.getStatesAsync(`${eventObj._id}.*`).then((states) => {
+            void adapter.getStatesAsync(`${eventObj._id}.*`).then((states) => {
               if (states) {
                 for (const stateId in states) {
                   if (!eventFlags[stateId.split(".").pop() || ""]) {
                     adapter.log.info(`delete flag ${stateId}`);
-                    adapter.delObjectAsync(stateId);
+                    void adapter.delObjectAsync(stateId);
                   }
                 }
               }
@@ -284,7 +284,7 @@ class EventManager {
             }
           } else {
             adapter.log.info(`delete event state ${eventObj._id}`);
-            adapter.delObjectAsync(eventObj._id, { recursive: true });
+            void adapter.delObjectAsync(eventObj._id, { recursive: true });
           }
         }
       }
@@ -292,7 +292,7 @@ class EventManager {
         adapter.log.info(`create event ${this.events[evID].name}`);
         adapter.createChannel("events", evID, (_err2, eventObj) => {
           if (eventObj) {
-            adapter.extendObjectAsync(eventObj.id, {
+            void adapter.extendObjectAsync(eventObj.id, {
               common: {
                 name: this.events[evID].name
               }
@@ -341,7 +341,7 @@ class EventManager {
       obj.common.desc = "data as JSON";
       obj.common.role = "json";
     }
-    adapter.setObjectAsync(id, obj);
+    void adapter.setObjectAsync(id, obj);
   }
   syncIQontrolStates() {
     if (this.iQontrolTimerID) {
@@ -358,10 +358,10 @@ class EventManager {
     }
     for (const id in this.events) {
       if (this.events[id].useIQontrol) {
-        adapter.getObjectAsync(`${Event.namespace + id}.addEvent`).then((eventObj) => {
+        void adapter.getObjectAsync(`${Event.namespace + id}.addEvent`).then((eventObj) => {
           if (eventObj && eventObj.common.custom && eventObj.common.custom["iqontrol.0"]) {
             eventObj.common.custom["iqontrol.0"].states = iqontrolStates;
-            adapter.setObject(eventObj._id, eventObj);
+            void adapter.setObject(eventObj._id, eventObj);
           }
         });
       }

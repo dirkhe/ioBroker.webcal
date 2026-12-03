@@ -202,10 +202,9 @@ This project uses the following components:
   ### **WORK IN PROGRESS**
   * ()
 -->
-### **WORK IN PROGRESS**
+### 1.5.1 (2026-12-03)
   * (dirkhe) changed NPM Security
   * (dirkhe) fix linting
-
 
 ### 1.5.0 (2026-12-03)
 * (dirkhe) Fix Error of changing SingleDate in Recuration #152

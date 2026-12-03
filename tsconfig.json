@@ -13,6 +13,7 @@
 		"checkJs": true,
 
 		"noEmitOnError": true,
+		"types": ["node", "mocha", "sinon-chai", "chai-as-promised"],
 		"outDir": "./build/",
 		"removeComments": false,
 

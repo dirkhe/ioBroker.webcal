@@ -1,6 +1,5 @@
-import { calendar, type calendar_v3 } from '@googleapis/calendar';
-import { auth as googleAuth, type GaxiosPromise } from '@googleapis/oauth2';
 import type { AdapterInstance } from '@iobroker/adapter-core';
+import { calendar_v3, google } from 'googleapis';
 import { CalendarEvent, type ICalendarTimeRangObj } from './calendarManager';
 //const scope = "https://www.googleapis.com/auth/calendar";
 
@@ -58,19 +57,20 @@ export class GoogleCalendarEvent extends CalendarEvent {
 
 export class GoogleCalendar implements webcal.ICalendarBase {
     client: calendar_v3.Calendar;
-    auth;
+    oauth2Client;
     calendarId: string | undefined;
     name: string;
 
     constructor(calConfig: webcal.IConfigCalendar) {
         this.name = calConfig.name;
-        this.auth = new googleAuth.OAuth2(calConfig.clientId, calConfig.password);
-        this.auth.setCredentials({
+
+        this.oauth2Client = new google.auth.OAuth2(calConfig.clientId, calConfig.password);
+        this.oauth2Client.setCredentials({
             refresh_token: calConfig.refreshToken,
         });
-        this.client = calendar({
+        this.client = google.calendar({
             version: 'v3',
-            auth: this.auth,
+            auth: this.oauth2Client,
         });
     }
 
@@ -124,10 +124,7 @@ export class GoogleCalendar implements webcal.ICalendarBase {
      * @param endDateISOString as date object
      * @returns Array of Calenderobjects
      */
-    private async getCalendarObjects(
-        startDateISOString: string,
-        endDateISOString: string,
-    ): GaxiosPromise<calendar_v3.Schema$Events> {
+    private async getCalendarObjects(startDateISOString: string, endDateISOString: string): Promise<any> {
         const searchParams: any = {
             calendarId: await this.getCalendar(),
             singleEvents: true,

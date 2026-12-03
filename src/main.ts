@@ -7,6 +7,7 @@
 import * as utils from '@iobroker/adapter-core';
 
 import fs from 'fs';
+import path from 'path';
 import { DavCalCalendar, initLib as calDavInit } from './lib/calDav';
 import { CalendarEvent, CalendarManager, localTimeZone } from './lib/calendarManager';
 import { EventManager } from './lib/eventManager';
@@ -197,9 +198,11 @@ class Webcal extends utils.Adapter {
         if (systemConfig) {
             const language = systemConfig.common.language;
             if (language) {
-                const data = fs.readFileSync(`./admin/i18n/${language}/translations.json`);
-                if (data) {
-                    try {
+                try {
+                    const data = fs.readFileSync(
+                        path.join(__dirname, '..', 'admin', 'i18n', language, 'translations.json'),
+                    );
+                    if (data) {
                         const trans = JSON.parse(data.toString());
                         for (const key in i18n) {
                             if (trans[i18n[key]]) {
@@ -208,11 +211,11 @@ class Webcal extends utils.Adapter {
                                 i18n[key] = trans[i18n[key]];
                             }
                         }
-                    } catch (error: any) {
-                        this.log.warn(`error on loading translation, use english\n${error}`);
+                    } else {
+                        this.log.warn('could not load translation, use english');
                     }
-                } else {
-                    this.log.warn('could not load translation, use english');
+                } catch (error: any) {
+                    this.log.warn(`error on loading translation, use english\n${error}`);
                 }
             }
         }

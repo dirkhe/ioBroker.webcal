@@ -23,6 +23,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
 var import_fs = __toESM(require("fs"));
+var import_path = __toESM(require("path"));
 var import_calDav = require("./lib/calDav");
 var import_calendarManager = require("./lib/calendarManager");
 var import_eventManager = require("./lib/eventManager");
@@ -199,21 +200,23 @@ class Webcal extends utils.Adapter {
     if (systemConfig) {
       const language = systemConfig.common.language;
       if (language) {
-        const data = import_fs.default.readFileSync(`./admin/i18n/${language}/translations.json`);
-        if (data) {
-          try {
+        try {
+          const data = import_fs.default.readFileSync(
+            import_path.default.join(__dirname, "..", "admin", "i18n", language, "translations.json")
+          );
+          if (data) {
             const trans = JSON.parse(data.toString());
             for (const key in i18n) {
               if (trans[i18n[key]]) {
                 i18n[key] = trans[i18n[key]];
               }
             }
-          } catch (error) {
-            this.log.warn(`error on loading translation, use english
-${error}`);
+          } else {
+            this.log.warn("could not load translation, use english");
           }
-        } else {
-          this.log.warn("could not load translation, use english");
+        } catch (error) {
+          this.log.warn(`error on loading translation, use english
+${error}`);
         }
       }
     }

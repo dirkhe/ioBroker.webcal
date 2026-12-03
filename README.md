@@ -203,7 +203,11 @@ This project uses the following components:
   * ()
 -->
 ### **WORK IN PROGRESS**
+* (dirkhe) Fix error in compact mode  #161
 * (dirkhe) add event-update function for JS
+* (dirkhe) resolve dependecies 
+* (dirkhe) Adapter requires node.js >= 22 now.
+
 
 ### 1.4.0 (2025-01-12)
 * (dirkhe) add color,location and organizer for craeting Event

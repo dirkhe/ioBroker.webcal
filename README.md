@@ -202,6 +202,11 @@ This project uses the following components:
   ### **WORK IN PROGRESS**
   * ()
 -->
+### **WORK IN PROGRESS**
+  * (dirkhe) changed NPM Security
+  * (dirkhe) fix linting
+
+
 ### 1.5.0 (2026-12-03)
 * (dirkhe) Fix Error of changing SingleDate in Recuration #152
 * (dirkhe) Fix error in compact mode  #161

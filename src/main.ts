@@ -86,7 +86,7 @@ class Webcal extends utils.Adapter {
                     this.config.calendars[c].name,
                 );
             }
-            this.fetchCalendars();
+            void this.fetchCalendars();
             if (this.config.intervall > 0) {
                 if (this.config.intervall < 10) {
                     this.config.intervall = 10;
@@ -279,20 +279,20 @@ class Webcal extends utils.Adapter {
         switch (stateId) {
             case 'fetchCal':
                 if (state.val) {
-                    this.fetchCalendars();
-                    this.setState(id, false, true);
+                    void this.fetchCalendars();
+                    void this.setState(id, false, true);
                 }
                 break;
 
             case 'addEvent':
                 if (state.val) {
-                    this.getObjectAsync(id.substring(0, id.lastIndexOf('.'))).then(obj => {
-                        this.addEvent(state.val as string, obj?.common.name as string).then(result => {
-                            this.setState(id, result.statusText, true);
-                            this.fetchCalendars();
+                    void this.getObjectAsync(id.substring(0, id.lastIndexOf('.'))).then(obj => {
+                        void this.addEvent(state.val as string, obj?.common.name as string).then(result => {
+                            void this.setState(id, result.statusText, true);
+                            void this.fetchCalendars();
                             const timerID: ioBroker.Timeout | undefined = this.addTimer(
                                 adapter.setTimeout(() => {
-                                    this.setState(id, '', true);
+                                    void this.setState(id, '', true);
                                     if (timerID) {
                                         this.clearTimer(timerID);
                                     }
@@ -419,7 +419,7 @@ class Webcal extends utils.Adapter {
                                 }
                             }
                         }
-                        this.fetchCalendars();
+                        void this.fetchCalendars();
                         this.sendTo(obj.from, obj.command, obj.message.events, obj.callback);
                     }
                 } else {
@@ -472,7 +472,7 @@ class Webcal extends utils.Adapter {
                                 }
                             }
                         }
-                        this.fetchCalendars();
+                        void this.fetchCalendars();
                         this.sendTo(obj.from, obj.command, obj.message.events, obj.callback);
                     }
                 } else {
@@ -514,7 +514,7 @@ class Webcal extends utils.Adapter {
                             }
                         }
                     }
-                    this.fetchCalendars();
+                    void this.fetchCalendars();
                     this.sendTo(obj.from, obj.command, obj.message.events, obj.callback);
                 } else {
                     return this.sendTo(obj.from, obj.command, { error: 'found no events' }, obj.callback);

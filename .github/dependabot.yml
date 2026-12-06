@@ -1,10 +1,10 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: "/"
+    directory: '/'
     schedule:
-      interval: cron
-      time: "04:00"
+      interval: monthly
+      time: '04:00'
       timezone: Europe/Berlin
     cooldown:
       default-days: 7      
@@ -18,10 +18,10 @@ updates:
           - 'version-update:semver-major'
 
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: '/'
     schedule:
-      interval: cron
-      time: "04:00"
+      interval: monthly
+      time: '04:00'
       timezone: Europe/Berlin
     open-pull-requests-limit: 15
     assignees:

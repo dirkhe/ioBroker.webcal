@@ -203,6 +203,7 @@ This project uses the following components:
   * ()
 -->
 ### **WORK IN PROGRESS**
+- (ioBroker-Bot) Adapter requires js-controller >= 6.0.11 now.
 - (iobroker-bot) Adapter requires node.js >= 22 now.
 * (dirkhe) fix dependecies
 * (dirkhe) add some translations

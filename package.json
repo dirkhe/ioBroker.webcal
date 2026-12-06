@@ -30,7 +30,7 @@
         "dayjs": "^1.11.13",
         "googleapis": "^176.0.0",
         "ical.js": "^2.0.1",
-        "regex-escape": "^3.4.10",
+        "regex-escape": "^4.0.0",
         "tsdav": "^2.0.9"
     },
     "devDependencies": {

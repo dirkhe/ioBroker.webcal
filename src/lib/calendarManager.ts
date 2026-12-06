@@ -16,6 +16,8 @@ let i18n: Record<string, string> = {};
 export interface ICalendarTimeRangObj {
     startDate: Date;
     endDate: Date;
+    summary?: string;
+    description?: string;
 }
 
 export class jsonEvent {
@@ -26,10 +28,10 @@ export class jsonEvent {
     calendarName: string;
     summary?: string;
 
-    constructor(event: CalendarEvent, date: Date, startTime?: string, endTime?: string) {
+    constructor(event: CalendarEvent, date: Date, startTime?: string, endTime?: string, summary?: string) {
         this.id = event.id;
         this.calendarName = event.calendarName;
-        this.summary = event.summary;
+        this.summary = summary ?? event.summary;
         this.date = date;
         this.startTime = startTime;
         this.endTime = endTime;
@@ -63,30 +65,53 @@ export abstract class CalendarEvent implements webcal.ICalendarEventBase {
 
     abstract getNextTimeObj(isFirstCall: boolean): ICalendarTimeRangObj | null;
 
+    hasOccurrenceOverrides(): boolean {
+        return false;
+    }
+
     searchForEvents(events: Record<string, Event>): void {
         const content = (this.summary || '') + (this.description || '');
-        if (content.length) {
+        const hasOverrides = this.hasOccurrenceOverrides();
+        if (content.length || hasOverrides) {
             adapter.log.debug(
                 `check calendar(${this.calendarName}) event '${this.summary || ''}' ${this.description || ''}`,
             );
-            const eventHits = [];
-            for (const evID in events) {
-                const event = events[evID];
-                if (event.checkCalendarContent(content, this.calendarName)) {
-                    adapter.log.debug(`  found event '${event.name}' in calendar-event `);
-                    eventHits.push(event);
+            const eventHits: Event[] = [];
+            if (content.length) {
+                for (const evID in events) {
+                    const event = events[evID];
+                    if (event.checkCalendarContent(content, this.calendarName)) {
+                        adapter.log.debug(`  found event '${event.name}' in calendar-event `);
+                        eventHits.push(event);
+                    }
                 }
             }
-            if (eventHits.length > 0) {
+            if (eventHits.length > 0 || hasOverrides) {
                 let timeObj = this.getNextTimeObj(true);
                 while (timeObj) {
-                    const evTimeObj = {
-                        start: dayjs(timeObj.startDate),
-                        end: dayjs(timeObj.endDate),
-                    };
-                    const days: Record<number, jsonEvent> = this.calcDays(evTimeObj);
-                    for (let e = 0; e < eventHits.length; e++) {
-                        eventHits[e].addCalendarEvent(days);
+                    let targetEvents = eventHits;
+                    if (timeObj.summary !== undefined || timeObj.description !== undefined) {
+                        const occContent =
+                            (timeObj.summary ?? this.summary ?? '') + (timeObj.description ?? this.description ?? '');
+                        targetEvents = [];
+                        if (occContent.length) {
+                            for (const evID in events) {
+                                if (events[evID].checkCalendarContent(occContent, this.calendarName)) {
+                                    targetEvents.push(events[evID]);
+                                }
+                            }
+                        }
+                    }
+                    if (targetEvents.length > 0) {
+                        const evTimeObj: webcal.IEventTimeRangObj = {
+                            start: dayjs(timeObj.startDate),
+                            end: dayjs(timeObj.endDate),
+                            summary: timeObj.summary,
+                        };
+                        const days: Record<number, jsonEvent> = this.calcDays(evTimeObj);
+                        for (let e = 0; e < targetEvents.length; e++) {
+                            targetEvents[e].addCalendarEvent(days);
+                        }
                     }
                     timeObj = this.getNextTimeObj(false);
                 }
@@ -109,9 +134,9 @@ export abstract class CalendarEvent implements webcal.ICalendarEventBase {
                 if (firstDay < -CalendarEvent.daysPast) {
                     // Event start bevor timerange
                     d = -CalendarEvent.daysPast;
-                } else if (time != '00:00') {
+                } else if (firstDay <= CalendarEvent.daysFuture && time != '00:00') {
                     // Event start in timerange
-                    days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time);
+                    days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time, undefined, timeObj.summary);
                     d++;
                 }
                 time = timeObj.end.format('HH:mm');
@@ -121,15 +146,27 @@ export abstract class CalendarEvent implements webcal.ICalendarEventBase {
                     time = '23:59';
                 }
                 for (; d <= lastDay; d++) {
-                    days[d] = new jsonEvent(this, timeObj.start.add(d - firstDay, 'd').toDate());
+                    days[d] = new jsonEvent(
+                        this,
+                        timeObj.start.add(d - firstDay, 'd').toDate(),
+                        undefined,
+                        undefined,
+                        timeObj.summary,
+                    );
                 }
                 if (time != '23:59') {
                     if (days[lastDay]) {
                         days[lastDay].endTime = time;
                     }
                 }
-            } else if (firstDay >= -CalendarEvent.daysPast) {
-                days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time != '00:00' ? time : undefined);
+            } else if (firstDay >= -CalendarEvent.daysPast && firstDay <= CalendarEvent.daysFuture) {
+                days[firstDay] = new jsonEvent(
+                    this,
+                    timeObj.start.toDate(),
+                    time != '00:00' ? time : undefined,
+                    undefined,
+                    timeObj.summary,
+                );
                 time = timeObj.end.format('HH:mm');
                 if (time != '23:59') {
                     //&& time != days[firstDay].startTime) {

@@ -50,10 +50,10 @@ class jsonEvent {
   endTime;
   calendarName;
   summary;
-  constructor(event, date, startTime, endTime) {
+  constructor(event, date, startTime, endTime, summary) {
     this.id = event.id;
     this.calendarName = event.calendarName;
-    this.summary = event.summary;
+    this.summary = summary != null ? summary : event.summary;
     this.date = date;
     this.startTime = startTime;
     this.endTime = endTime;
@@ -79,30 +79,52 @@ class CalendarEvent {
     this.calendarName = calendarName;
     this.maxUnixTime = (0, import_dayjs.default)(endDate).unix();
   }
+  hasOccurrenceOverrides() {
+    return false;
+  }
   searchForEvents(events) {
+    var _a, _b, _c, _d;
     const content = (this.summary || "") + (this.description || "");
-    if (content.length) {
+    const hasOverrides = this.hasOccurrenceOverrides();
+    if (content.length || hasOverrides) {
       adapter.log.debug(
         `check calendar(${this.calendarName}) event '${this.summary || ""}' ${this.description || ""}`
       );
       const eventHits = [];
-      for (const evID in events) {
-        const event = events[evID];
-        if (event.checkCalendarContent(content, this.calendarName)) {
-          adapter.log.debug(`  found event '${event.name}' in calendar-event `);
-          eventHits.push(event);
+      if (content.length) {
+        for (const evID in events) {
+          const event = events[evID];
+          if (event.checkCalendarContent(content, this.calendarName)) {
+            adapter.log.debug(`  found event '${event.name}' in calendar-event `);
+            eventHits.push(event);
+          }
         }
       }
-      if (eventHits.length > 0) {
+      if (eventHits.length > 0 || hasOverrides) {
         let timeObj = this.getNextTimeObj(true);
         while (timeObj) {
-          const evTimeObj = {
-            start: (0, import_dayjs.default)(timeObj.startDate),
-            end: (0, import_dayjs.default)(timeObj.endDate)
-          };
-          const days = this.calcDays(evTimeObj);
-          for (let e = 0; e < eventHits.length; e++) {
-            eventHits[e].addCalendarEvent(days);
+          let targetEvents = eventHits;
+          if (timeObj.summary !== void 0 || timeObj.description !== void 0) {
+            const occContent = ((_b = (_a = timeObj.summary) != null ? _a : this.summary) != null ? _b : "") + ((_d = (_c = timeObj.description) != null ? _c : this.description) != null ? _d : "");
+            targetEvents = [];
+            if (occContent.length) {
+              for (const evID in events) {
+                if (events[evID].checkCalendarContent(occContent, this.calendarName)) {
+                  targetEvents.push(events[evID]);
+                }
+              }
+            }
+          }
+          if (targetEvents.length > 0) {
+            const evTimeObj = {
+              start: (0, import_dayjs.default)(timeObj.startDate),
+              end: (0, import_dayjs.default)(timeObj.endDate),
+              summary: timeObj.summary
+            };
+            const days = this.calcDays(evTimeObj);
+            for (let e = 0; e < targetEvents.length; e++) {
+              targetEvents[e].addCalendarEvent(days);
+            }
           }
           timeObj = this.getNextTimeObj(false);
         }
@@ -122,8 +144,8 @@ class CalendarEvent {
         let d = firstDay;
         if (firstDay < -CalendarEvent.daysPast) {
           d = -CalendarEvent.daysPast;
-        } else if (time != "00:00") {
-          days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time);
+        } else if (firstDay <= CalendarEvent.daysFuture && time != "00:00") {
+          days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time, void 0, timeObj.summary);
           d++;
         }
         time = timeObj.end.format("HH:mm");
@@ -132,15 +154,27 @@ class CalendarEvent {
           time = "23:59";
         }
         for (; d <= lastDay; d++) {
-          days[d] = new jsonEvent(this, timeObj.start.add(d - firstDay, "d").toDate());
+          days[d] = new jsonEvent(
+            this,
+            timeObj.start.add(d - firstDay, "d").toDate(),
+            void 0,
+            void 0,
+            timeObj.summary
+          );
         }
         if (time != "23:59") {
           if (days[lastDay]) {
             days[lastDay].endTime = time;
           }
         }
-      } else if (firstDay >= -CalendarEvent.daysPast) {
-        days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time != "00:00" ? time : void 0);
+      } else if (firstDay >= -CalendarEvent.daysPast && firstDay <= CalendarEvent.daysFuture) {
+        days[firstDay] = new jsonEvent(
+          this,
+          timeObj.start.toDate(),
+          time != "00:00" ? time : void 0,
+          void 0,
+          timeObj.summary
+        );
         time = timeObj.end.format("HH:mm");
         if (time != "23:59") {
           days[firstDay].endTime = time;

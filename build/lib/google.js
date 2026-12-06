@@ -23,8 +23,7 @@ __export(google_exports, {
   initLib: () => initLib
 });
 module.exports = __toCommonJS(google_exports);
-var import_calendar = require("@googleapis/calendar");
-var import_oauth2 = require("@googleapis/oauth2");
+var import_googleapis = require("googleapis");
 var import_calendarManager = require("./calendarManager");
 let adapter;
 let localTimeZone;
@@ -78,18 +77,18 @@ class GoogleCalendarEvent extends import_calendarManager.CalendarEvent {
 }
 class GoogleCalendar {
   client;
-  auth;
+  oauth2Client;
   calendarId;
   name;
   constructor(calConfig) {
     this.name = calConfig.name;
-    this.auth = new import_oauth2.auth.OAuth2(calConfig.clientId, calConfig.password);
-    this.auth.setCredentials({
+    this.oauth2Client = new import_googleapis.google.auth.OAuth2(calConfig.clientId, calConfig.password);
+    this.oauth2Client.setCredentials({
       refresh_token: calConfig.refreshToken
     });
-    this.client = (0, import_calendar.calendar)({
+    this.client = import_googleapis.google.calendar({
       version: "v3",
-      auth: this.auth
+      auth: this.oauth2Client
     });
   }
   /**

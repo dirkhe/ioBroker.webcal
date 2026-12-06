@@ -21,7 +21,7 @@ export class Event {
     stateValues: Record<number, Array<jsonEvent>> = {};
     nowFlag: {
         times: Array<webcal.IEventTimeRangObj>;
-        timerID: NodeJS.Timeout | null;
+        timerID: ioBroker.Timeout | undefined;
         allDay: boolean;
     } | null = null;
 
@@ -112,7 +112,7 @@ export class Event {
                 // first entry
                 this.nowFlag = {
                     times: [],
-                    timerID: null,
+                    timerID: undefined,
                     allDay: today.isAllday(),
                 };
                 if (!this.nowFlag.allDay) {
@@ -131,13 +131,13 @@ export class Event {
     }
 
     syncFlags(): void {
-        adapter.getStatesAsync(`${Event.namespace + this.id}.*`).then(states => {
+        void adapter.getStatesAsync(`${Event.namespace + this.id}.*`).then(states => {
             if (states) {
                 for (const stateId in states) {
                     const evID = parseInt(stateId.split('.').pop() || '0', 10);
                     if (!isNaN(evID)) {
                         // datapoint is a number, so it will be a day state
-                        adapter.setStateChangedAsync(stateId, (this.stateValues[evID] || []).join(', '), true);
+                        void adapter.setStateChangedAsync(stateId, (this.stateValues[evID] || []).join(', '), true);
                     }
                 }
             }
@@ -172,8 +172,8 @@ export class Event {
                 }
             }
         }
-        adapter.setStateChangedAsync(`${Event.namespace + this.id}.data`, JSON.stringify(jsonData), true);
-        adapter.setStateChangedAsync(
+        void adapter.setStateChangedAsync(`${Event.namespace + this.id}.data`, JSON.stringify(jsonData), true);
+        void adapter.setStateChangedAsync(
             `${Event.namespace + this.id}.next`,
             next.getFullYear() < 9999 ? next.toISOString() : '',
             true,
@@ -184,9 +184,9 @@ export class Event {
     updateNowFlag(): void {
         let stateText = '';
         if (this.nowFlag) {
-            if (this.nowFlag.timerID != null) {
+            if (this.nowFlag.timerID != undefined) {
                 clearTimeout(this.nowFlag.timerID);
-                this.nowFlag.timerID = null;
+                this.nowFlag.timerID = undefined;
             }
             if (this.nowFlag.allDay) {
                 stateText = i18n.allDay;
@@ -203,7 +203,7 @@ export class Event {
                             this.nowFlag.times[i].end != '23:59'
                                 ? `${(stateText ? ' ' : '') + i18n.until} ${this.nowFlag.times[i].end}`
                                 : '';
-                        this.nowFlag.timerID = setTimeout(
+                        this.nowFlag.timerID = adapter.setTimeout(
                             function (event) {
                                 event.updateNowFlag();
                             },
@@ -214,7 +214,7 @@ export class Event {
                     } else {
                         if (timeUntilStart > 0) {
                             // starttime is in the future
-                            this.nowFlag.timerID = setTimeout(
+                            this.nowFlag.timerID = adapter.setTimeout(
                                 function (event) {
                                     event.updateNowFlag();
                                 },
@@ -227,7 +227,7 @@ export class Event {
                 }
             }
         }
-        adapter.setStateChangedAsync(`${Event.namespace + this.id}.now`, stateText, true);
+        void adapter.setStateChangedAsync(`${Event.namespace + this.id}.now`, stateText, true);
     }
 }
 
@@ -284,13 +284,13 @@ export class EventManager {
                     const evID: string = eventObj._id.split('.').pop() || '';
                     if (this.events[evID]) {
                         delete allEventIDs[evID];
-                        adapter.getStatesAsync(`${eventObj._id}.*`).then(states => {
+                        void adapter.getStatesAsync(`${eventObj._id}.*`).then(states => {
                             if (states) {
                                 for (const stateId in states) {
                                     if (!eventFlags[stateId.split('.').pop() || '']) {
                                         adapter.log.info(`delete flag ${stateId}`);
                                         //this.delForeignObjectAsync(stateId);
-                                        adapter.delObjectAsync(stateId);
+                                        void adapter.delObjectAsync(stateId);
                                     }
                                 }
                             }
@@ -301,7 +301,7 @@ export class EventManager {
                     } else {
                         adapter.log.info(`delete event state ${eventObj._id}`);
                         //this.delForeignObjectAsync(eventObj._id, { recursive: true });
-                        adapter.delObjectAsync(eventObj._id, { recursive: true });
+                        void adapter.delObjectAsync(eventObj._id, { recursive: true });
                     }
                 }
             }
@@ -310,7 +310,7 @@ export class EventManager {
                 adapter.log.info(`create event ${this.events[evID].name}`);
                 adapter.createChannel('events', evID, (_err, eventObj) => {
                     if (eventObj) {
-                        adapter.extendObjectAsync(eventObj.id, {
+                        void adapter.extendObjectAsync(eventObj.id, {
                             common: {
                                 name: this.events[evID].name,
                             },
@@ -359,7 +359,7 @@ export class EventManager {
             obj.common.desc = 'data as JSON';
             obj.common.role = 'json';
         }
-        adapter.setObjectAsync(id, obj);
+        void adapter.extendObject(id, obj);
     }
 
     syncIQontrolStates(): void {
@@ -378,10 +378,10 @@ export class EventManager {
         }
         for (const id in this.events) {
             if (this.events[id].useIQontrol) {
-                adapter.getObjectAsync(`${Event.namespace + id}.addEvent`).then(eventObj => {
+                void adapter.getObjectAsync(`${Event.namespace + id}.addEvent`).then(eventObj => {
                     if (eventObj && eventObj.common.custom && eventObj.common.custom['iqontrol.0']) {
                         eventObj.common.custom['iqontrol.0'].states = iqontrolStates;
-                        adapter.setObject(eventObj._id, eventObj);
+                        void adapter.extendObject(eventObj._id, eventObj);
                     }
                 });
             }

@@ -4,26 +4,29 @@
 # Reference: https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
 version: 2
 updates:
-
-  - package-ecosystem: 'npm'
+  - package-ecosystem: npm
     directory: '/'
     schedule:
-      interval: 'monthly'
+      interval: monthly
       time: '04:00'
-      timezone: 'Europe/Berlin'
-    open-pull-requests-limit: 5
-    assignees:
-      - 'dirkhe'
-    versioning-strategy: 'increase'
+      timezone: Europe/Berlin
     cooldown:
-      default-days: 7
+      default-days: 7      
+    open-pull-requests-limit: 15
+    assignees:
+      - dirkhe
+    versioning-strategy: increase
+    ignore:
+      - dependency-name: '@types/node'
+        update-types:
+          - 'version-update:semver-major'
 
-  - package-ecosystem: 'github-actions'
+  - package-ecosystem: github-actions
     directory: '/'
     schedule:
-      interval: 'monthly'
+      interval: monthly
       time: '04:00'
-      timezone: 'Europe/Berlin'
-    open-pull-requests-limit: 5
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 15
     assignees:
       - 'dirkhe'

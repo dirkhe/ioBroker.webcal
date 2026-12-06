@@ -28,6 +28,7 @@ declare global {
         interface IEventTimeRangObj {
             start: Dayjs;
             end: Dayjs;
+            summary?: string;
         }
         interface IEventDateTime {
             year: number;

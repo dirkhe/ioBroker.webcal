@@ -203,8 +203,19 @@ This project uses the following components:
   * ()
 -->
 ### **WORK IN PROGRESS**
-- (iobroker-bot) Adapter requires node.js >= 20 now.
+* (dirkhe) fix dependecies
+* (dirkhe) add some translations
+
+### 1.5.1 (2026-12-03)
+  * (dirkhe) changed NPM Security
+  * (dirkhe) fix linting
+
+### 1.5.0 (2026-12-03)
+* (dirkhe) Fix Error of changing SingleDate in Recuration #152
+* (dirkhe) Fix error in compact mode  #161
 * (dirkhe) add event-update function for JS
+* (dirkhe) resolve dependecies 
+* (dirkhe) Adapter requires node.js >= 22 now.
 
 ### 1.4.0 (2025-01-12)
 * (dirkhe) add color,location and organizer for craeting Event
@@ -314,7 +325,7 @@ This project uses the following components:
 ## License
 MIT License
 
-Copyright (c) 2025 dirkhe 
+Copyright (c) 2026 dirkhe 
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -21,7 +21,7 @@ export class Event {
     stateValues: Record<number, Array<jsonEvent>> = {};
     nowFlag: {
         times: Array<webcal.IEventTimeRangObj>;
-        timerID: NodeJS.Timeout | null;
+        timerID: ioBroker.Timeout | undefined;
         allDay: boolean;
     } | null = null;
 
@@ -112,7 +112,7 @@ export class Event {
                 // first entry
                 this.nowFlag = {
                     times: [],
-                    timerID: null,
+                    timerID: undefined,
                     allDay: today.isAllday(),
                 };
                 if (!this.nowFlag.allDay) {
@@ -184,9 +184,9 @@ export class Event {
     updateNowFlag(): void {
         let stateText = '';
         if (this.nowFlag) {
-            if (this.nowFlag.timerID != null) {
+            if (this.nowFlag.timerID != undefined) {
                 clearTimeout(this.nowFlag.timerID);
-                this.nowFlag.timerID = null;
+                this.nowFlag.timerID = undefined;
             }
             if (this.nowFlag.allDay) {
                 stateText = i18n.allDay;
@@ -203,7 +203,7 @@ export class Event {
                             this.nowFlag.times[i].end != '23:59'
                                 ? `${(stateText ? ' ' : '') + i18n.until} ${this.nowFlag.times[i].end}`
                                 : '';
-                        this.nowFlag.timerID = setTimeout(
+                        this.nowFlag.timerID = adapter.setTimeout(
                             function (event) {
                                 event.updateNowFlag();
                             },
@@ -214,7 +214,7 @@ export class Event {
                     } else {
                         if (timeUntilStart > 0) {
                             // starttime is in the future
-                            this.nowFlag.timerID = setTimeout(
+                            this.nowFlag.timerID = adapter.setTimeout(
                                 function (event) {
                                     event.updateNowFlag();
                                 },
@@ -359,7 +359,7 @@ export class EventManager {
             obj.common.desc = 'data as JSON';
             obj.common.role = 'json';
         }
-        void adapter.setObjectAsync(id, obj);
+        void adapter.extendObject(id, obj);
     }
 
     syncIQontrolStates(): void {
@@ -381,7 +381,7 @@ export class EventManager {
                 void adapter.getObjectAsync(`${Event.namespace + id}.addEvent`).then(eventObj => {
                     if (eventObj && eventObj.common.custom && eventObj.common.custom['iqontrol.0']) {
                         eventObj.common.custom['iqontrol.0'].states = iqontrolStates;
-                        void adapter.setObject(eventObj._id, eventObj);
+                        void adapter.extendObject(eventObj._id, eventObj);
                     }
                 });
             }

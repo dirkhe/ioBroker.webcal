@@ -4,19 +4,6 @@
         "version": "1.5.1",
         "news": {
             "1.5.1": {
-                "en": "changed NPM Security\nfix linting",
-                "de": "NPM Security geändert\nFix Linting",
-                "ru": "изменена безопасность NPM\nисправить ворсинки",
-                "pt": "mudou NPM Security\nfixar fiapos",
-                "nl": "NPM Security gewijzigd\npluizen repareren",
-                "fr": "sécurité NPM modifiée\nfix linting",
-                "it": "NPM Security modificato\nfix linting",
-                "es": "cambió NPM Security\npelusa fija",
-                "pl": "zmieniono zabezpieczenie NPM\nnapraw podszewkę",
-                "uk": "змінено безпеку NPM\nзакріпити ворсинки",
-                "zh-cn": "更改了 NPM 安全性\n修复绒毛"
-            },
-            "1.5.0": {
                 "en": "Fix Error of changing SingleDate in Recuration #152\nFix error in compact mode  #161\nadd event-update function for JS\nresolve dependecies \nAdapter requires node.js >= 22 now.",
                 "de": "Fix: Änderung von SingleDate in Recuration #152\nFehler im Kompaktmodus behoben #161\nEvent-Update für JS hinzufügen\nAbhängigkeiten lösen \nAdapter benötigt jetzt node.js >= 22.",
                 "ru": "Исправить ошибку изменения SingleDate в рекурсии #152\nИсправить ошибку в компактном режиме #161\nдобавить функцию обновления событий для JS\nурегулирование зависимостей \nТеперь для адаптера требуется файл node.js >= 22.",
@@ -121,8 +108,15 @@
             "uk": "отримувати події з календаря WEBDAV, CALDAV, CARDDAV або календаря Google",
             "zh-cn": "从 WEBDAV、CALDAV、CARDDAV 日历或 Google 日历中获取事件"
         },
-        "authors": ["dirkhe@github.com"],
-        "keywords": ["Calendar", "WEBDAV", "CALDAV", "Google Calendar"],
+        "authors": [
+            "dirkhe@github.com"
+        ],
+        "keywords": [
+            "Calendar",
+            "WEBDAV",
+            "CALDAV",
+            "Google Calendar"
+        ],
         "licenseInformation": {
             "license": "MIT",
             "type": "free"

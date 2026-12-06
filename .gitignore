@@ -9,7 +9,7 @@ nbproject
 
 # npm package files
 iobroker.*.tgz
-
+.commitinfo
 Thumbs.db
 
 build/**/*.js.map

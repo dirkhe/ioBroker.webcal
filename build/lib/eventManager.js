@@ -125,7 +125,7 @@ class Event {
       } else {
         this.nowFlag = {
           times: [],
-          timerID: null,
+          timerID: void 0,
           allDay: today.isAllday()
         };
         if (!this.nowFlag.allDay) {
@@ -182,9 +182,9 @@ class Event {
   updateNowFlag() {
     let stateText = "";
     if (this.nowFlag) {
-      if (this.nowFlag.timerID != null) {
+      if (this.nowFlag.timerID != void 0) {
         clearTimeout(this.nowFlag.timerID);
-        this.nowFlag.timerID = null;
+        this.nowFlag.timerID = void 0;
       }
       if (this.nowFlag.allDay) {
         stateText = i18n.allDay;
@@ -196,7 +196,7 @@ class Event {
           if (timeUntilStart <= 0 && timerUntilStop > 0) {
             stateText = this.nowFlag.times[i].start != "00:00" ? `${i18n.from} ${this.nowFlag.times[i].start}` : "";
             stateText += this.nowFlag.times[i].end != "23:59" ? `${(stateText ? " " : "") + i18n.until} ${this.nowFlag.times[i].end}` : "";
-            this.nowFlag.timerID = setTimeout(
+            this.nowFlag.timerID = adapter.setTimeout(
               function(event) {
                 event.updateNowFlag();
               },
@@ -206,7 +206,7 @@ class Event {
             break;
           } else {
             if (timeUntilStart > 0) {
-              this.nowFlag.timerID = setTimeout(
+              this.nowFlag.timerID = adapter.setTimeout(
                 function(event) {
                   event.updateNowFlag();
                 },
@@ -341,7 +341,7 @@ class EventManager {
       obj.common.desc = "data as JSON";
       obj.common.role = "json";
     }
-    void adapter.setObjectAsync(id, obj);
+    void adapter.extendObject(id, obj);
   }
   syncIQontrolStates() {
     if (this.iQontrolTimerID) {
@@ -361,7 +361,7 @@ class EventManager {
         void adapter.getObjectAsync(`${Event.namespace + id}.addEvent`).then((eventObj) => {
           if (eventObj && eventObj.common.custom && eventObj.common.custom["iqontrol.0"]) {
             eventObj.common.custom["iqontrol.0"].states = iqontrolStates;
-            void adapter.setObject(eventObj._id, eventObj);
+            void adapter.extendObject(eventObj._id, eventObj);
           }
         });
       }

@@ -6,8 +6,8 @@
 // you need to create an adapter
 import * as utils from '@iobroker/adapter-core';
 
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 import { DavCalCalendar, initLib as calDavInit } from './lib/calDav';
 import { CalendarEvent, CalendarManager, localTimeZone } from './lib/calendarManager';
 import { EventManager } from './lib/eventManager';

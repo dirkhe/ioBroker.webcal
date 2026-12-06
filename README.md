@@ -204,6 +204,7 @@ This project uses the following components:
 -->
 ### **WORK IN PROGRESS**
 * (dirkhe) fix dependecies
+* (dirkhe) add some translations
 
 ### 1.5.1 (2026-12-03)
   * (dirkhe) changed NPM Security

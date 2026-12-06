@@ -22,8 +22,8 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
-var import_fs = __toESM(require("fs"));
-var import_path = __toESM(require("path"));
+var import_node_fs = __toESM(require("node:fs"));
+var import_node_path = __toESM(require("node:path"));
 var import_calDav = require("./lib/calDav");
 var import_calendarManager = require("./lib/calendarManager");
 var import_eventManager = require("./lib/eventManager");
@@ -201,8 +201,8 @@ class Webcal extends utils.Adapter {
       const language = systemConfig.common.language;
       if (language) {
         try {
-          const data = import_fs.default.readFileSync(
-            import_path.default.join(__dirname, "..", "admin", "i18n", language, "translations.json")
+          const data = import_node_fs.default.readFileSync(
+            import_node_path.default.join(__dirname, "..", "admin", "i18n", language, "translations.json")
           );
           if (data) {
             const trans = JSON.parse(data.toString());

@@ -22,7 +22,8 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
-var import_fs = __toESM(require("fs"));
+var import_node_fs = __toESM(require("node:fs"));
+var import_node_path = __toESM(require("node:path"));
 var import_calDav = require("./lib/calDav");
 var import_calendarManager = require("./lib/calendarManager");
 var import_eventManager = require("./lib/eventManager");
@@ -96,7 +97,7 @@ class Webcal extends utils.Adapter {
           this.config.calendars[c].name
         );
       }
-      this.fetchCalendars();
+      void this.fetchCalendars();
       if (this.config.intervall > 0) {
         if (this.config.intervall < 10) {
           this.config.intervall = 10;
@@ -199,21 +200,23 @@ class Webcal extends utils.Adapter {
     if (systemConfig) {
       const language = systemConfig.common.language;
       if (language) {
-        const data = import_fs.default.readFileSync(`./admin/i18n/${language}/translations.json`);
-        if (data) {
-          try {
+        try {
+          const data = import_node_fs.default.readFileSync(
+            import_node_path.default.join(__dirname, "..", "admin", "i18n", language, "translations.json")
+          );
+          if (data) {
             const trans = JSON.parse(data.toString());
             for (const key in i18n) {
               if (trans[i18n[key]]) {
                 i18n[key] = trans[i18n[key]];
               }
             }
-          } catch (error) {
-            this.log.warn(`error on loading translation, use english
-${error}`);
+          } else {
+            this.log.warn("could not load translation, use english");
           }
-        } else {
-          this.log.warn("could not load translation, use english");
+        } catch (error) {
+          this.log.warn(`error on loading translation, use english
+${error}`);
         }
       }
     }
@@ -270,19 +273,19 @@ ${error}`);
     switch (stateId) {
       case "fetchCal":
         if (state.val) {
-          this.fetchCalendars();
-          this.setState(id, false, true);
+          void this.fetchCalendars();
+          void this.setState(id, false, true);
         }
         break;
       case "addEvent":
         if (state.val) {
-          this.getObjectAsync(id.substring(0, id.lastIndexOf("."))).then((obj) => {
-            this.addEvent(state.val, obj == null ? void 0 : obj.common.name).then((result) => {
-              this.setState(id, result.statusText, true);
-              this.fetchCalendars();
+          void this.getObjectAsync(id.substring(0, id.lastIndexOf("."))).then((obj) => {
+            void this.addEvent(state.val, obj == null ? void 0 : obj.common.name).then((result) => {
+              void this.setState(id, result.statusText, true);
+              void this.fetchCalendars();
               const timerID = this.addTimer(
                 adapter.setTimeout(() => {
-                  this.setState(id, "", true);
+                  void this.setState(id, "", true);
                   if (timerID) {
                     this.clearTimer(timerID);
                   }
@@ -388,7 +391,7 @@ ${error}`);
                 }
               }
             }
-            this.fetchCalendars();
+            void this.fetchCalendars();
             this.sendTo(obj.from, obj.command, obj.message.events, obj.callback);
           }
         } else {
@@ -426,7 +429,7 @@ ${error}`);
                 }
               }
             }
-            this.fetchCalendars();
+            void this.fetchCalendars();
             this.sendTo(obj.from, obj.command, obj.message.events, obj.callback);
           }
         } else {
@@ -458,7 +461,7 @@ ${error}`);
               }
             }
           }
-          this.fetchCalendars();
+          void this.fetchCalendars();
           this.sendTo(obj.from, obj.command, obj.message.events, obj.callback);
         } else {
           return this.sendTo(obj.from, obj.command, { error: "found no events" }, obj.callback);

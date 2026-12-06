@@ -27,8 +27,24 @@ export function getAllIcalCalendarEvents(
         const calTimezoneComp = comp.getFirstSubcomponent('vtimezone');
         const calTimezone = calTimezoneComp ? new ICAL.Timezone(calTimezoneComp) : null;
         const allEvents = comp.getAllSubcomponents('vevent');
+        const masterUids = new Set<string>();
+        for (const event of allEvents) {
+            if (!event.hasProperty('recurrence-id')) {
+                const uid = event.getFirstPropertyValue('uid');
+                if (typeof uid === 'string') {
+                    masterUids.add(uid);
+                }
+            }
+        }
 
         for (const event of allEvents) {
+            if (event.hasProperty('recurrence-id')) {
+                const uid = event.getFirstPropertyValue('uid');
+                if (typeof uid === 'string' && masterUids.has(uid)) {
+                    // Exception VEVENTs are already attached to their master VEVENT by ical.js
+                    continue;
+                }
+            }
             const ev: IcalCalendarEvent = new IcalCalendarEvent(event, calTimezone, calendarName, startDate, endDate);
             if (ev) {
                 if (checkDateRange) {
@@ -66,9 +82,11 @@ export class IcalCalendarEvent extends CalendarEvent {
             const jcalData = ICAL.parse(optimizedData);
             const comp = new ICAL.Component(jcalData);
             const calTimezone = comp.getFirstSubcomponent('vtimezone');
+            const vevents = comp.getAllSubcomponents('vevent');
+            const masterEvent = vevents.find(vevent => !vevent.hasProperty('recurrence-id')) || vevents[0];
 
             return new IcalCalendarEvent(
-                comp.getFirstSubcomponent('vevent') || undefined,
+                masterEvent || undefined,
                 calTimezone ? new ICAL.Timezone(calTimezone) : null,
                 calendarName,
                 startDate,
@@ -123,9 +141,33 @@ export class IcalCalendarEvent extends CalendarEvent {
         }
     }
 
+    hasOccurrenceOverrides(): boolean {
+        return !!this.icalEvent && Object.keys(this.icalEvent.exceptions || {}).length > 0;
+    }
+
+    private getRecurrenceStopUnixTime(): number {
+        let stopUnixTime = this.maxUnixTime;
+        if (this.icalEvent?.exceptions) {
+            for (const ex of Object.values<ICAL.Event>(this.icalEvent.exceptions)) {
+                if (ex.startDate && ex.recurrenceId) {
+                    const exStart =
+                        this.timezone && !ex.startDate.isDate
+                            ? ex.startDate.convertToZone(this.timezone)
+                            : ex.startDate;
+                    if (exStart.toUnixTime() <= this.maxUnixTime) {
+                        stopUnixTime = Math.max(stopUnixTime, ex.recurrenceId.toUnixTime());
+                    }
+                }
+            }
+        }
+        return stopUnixTime;
+    }
+
     getNextTimeObj(isFirstCall: boolean): ICalendarTimeRangObj | null {
         let start: ICAL.Time;
         let end: ICAL.Time;
+        let itemSummary: string | undefined;
+        let itemDescription: string | undefined;
         if (!this.icalEvent) {
             return null;
         }
@@ -133,39 +175,57 @@ export class IcalCalendarEvent extends CalendarEvent {
             if (isFirstCall) {
                 this.recurIterator = this.icalEvent.iterator();
             }
-            start = this.recurIterator.next();
-            if (start) {
-                if (this.timezone) {
-                    start = start.convertToZone(this.timezone);
-                }
-                if (start.toUnixTime() > this.maxUnixTime) {
+            const stopUnixTime = this.getRecurrenceStopUnixTime();
+            while (true) {
+                const occurrence = this.recurIterator.next();
+                if (!occurrence || occurrence.toUnixTime() > stopUnixTime) {
                     return null;
                 }
                 try {
-                    end = this.icalEvent.getOccurrenceDetails(start).endDate;
+                    const details = this.icalEvent.getOccurrenceDetails(occurrence);
+                    start = details.startDate;
+                    end = details.endDate;
+                    if (details.item) {
+                        itemSummary = details.item.summary || '';
+                        itemDescription = details.item.description || '';
+                    } else {
+                        itemSummary = undefined;
+                        itemDescription = undefined;
+                    }
                 } catch (error: any) {
                     adapter.log.error(`could not get next Time Object: ${error}`);
                     return null;
                 }
-            } else {
-                return null;
+                if (this.timezone && !start.isDate) {
+                    start = start.convertToZone(this.timezone);
+                }
+                if (start.toUnixTime() <= this.maxUnixTime) {
+                    break;
+                }
             }
         } else if (isFirstCall) {
             start = this.icalEvent.startDate;
-            if (this.timezone) {
+            if (this.timezone && !start.isDate) {
                 start = start.convertToZone(this.timezone);
             }
             end = this.icalEvent.endDate;
         } else {
             return null;
         }
-        if (this.timezone) {
+        if (this.timezone && !end.isDate) {
             end = end.convertToZone(this.timezone);
         }
-        return {
+        const timeObj: ICalendarTimeRangObj = {
             startDate: start.toJSDate(), //.local();
             endDate: end.toJSDate(), //.local();
         };
+        if (itemSummary !== undefined) {
+            timeObj.summary = itemSummary;
+        }
+        if (itemDescription !== undefined) {
+            timeObj.description = itemDescription;
+        }
+        return timeObj;
     }
 
     static createIcalEventString(data: webcal.ICalendarEventData): string {

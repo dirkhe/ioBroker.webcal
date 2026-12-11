@@ -262,7 +262,7 @@ class EventManager {
     for (let d = 1; d <= Event.daysFuture; d++) {
       eventFlags[d] = `${i18n.today} + ${d} ${d == 1 ? i18n.day : i18n.days}`;
     }
-    adapter.getChannelsOf("events", (_err, eventObjs) => {
+    adapter.getChannelsOf("events", async (_err, eventObjs) => {
       if (eventObjs) {
         for (let e = 0; e < (eventObjs == null ? void 0 : eventObjs.length); e++) {
           const eventObj = eventObjs[e];
@@ -290,18 +290,15 @@ class EventManager {
       }
       for (const evID in allEventIDs) {
         adapter.log.info(`create event ${this.events[evID].name}`);
-        adapter.createChannel("events", evID, (_err2, eventObj) => {
-          if (eventObj) {
-            void adapter.extendObjectAsync(eventObj.id, {
-              common: {
-                name: this.events[evID].name
-              }
-            });
-            for (const id in eventFlags) {
-              this.addEventFlagObject(`${eventObj.id}.${id}`, eventFlags[id]);
-            }
+        await adapter.extendObject(`events.${evID}`, {
+          type: "channel",
+          common: {
+            name: this.events[evID].name
           }
         });
+        for (const id in eventFlags) {
+          this.addEventFlagObject(`events.${evID}.${id}`, eventFlags[id]);
+        }
       }
     });
     adapter.setTimeout(this.syncIQontrolStates.bind(this), 2e3);

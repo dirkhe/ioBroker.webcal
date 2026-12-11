@@ -28,7 +28,7 @@
         "@iobroker/adapter-core": "^3.4.3",
         "axios": "^1.9.0",
         "dayjs": "^1.11.13",
-        "googleapis": "^190.0.0",
+        "googleapis": "^191.0.0",
         "ical.js": "^2.0.1",
         "regex-escape": "^4.0.0",
         "tsdav": "^2.0.9"

@@ -108,8 +108,15 @@
             "uk": "отримувати події з календаря WEBDAV, CALDAV, CARDDAV або календаря Google",
             "zh-cn": "从 WEBDAV、CALDAV、CARDDAV 日历或 Google 日历中获取事件"
         },
-        "authors": ["dummy@gitlab.com"],
-        "keywords": ["Calendar", "WEBDAV", "CALDAV", "Google Calendar"],
+        "authors": [
+            "dummy@gitlab.com"
+        ],
+        "keywords": [
+            "Calendar",
+            "WEBDAV",
+            "CALDAV",
+            "Google Calendar"
+        ],
         "licenseInformation": {
             "license": "MIT",
             "type": "free"

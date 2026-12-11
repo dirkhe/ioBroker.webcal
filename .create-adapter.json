@@ -23,7 +23,7 @@
     "es6class": "yes",
     "authorName": "dirkhe",
     "authorGithub": "dirkhe",
-    "authorEmail": "dirkhe@dummy.gitlab.com",
+    "authorEmail": "dummy@gitlab.com",
     "gitRemoteProtocol": "HTTPS",
     "gitCommit": "no",
     "defaultBranch": "master",

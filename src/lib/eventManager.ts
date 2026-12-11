@@ -165,6 +165,8 @@ export class Event {
                     ...times[i],
                     timeText: times[i].toString(),
                     dateText,
+                    startLocale: times[i].getStartLocale(i18n._locale),
+                    endLocale: times[i].getEndLocale(i18n._locale),
                 };
                 jsonData.push(time);
                 if (time.date > now && time.date < next) {

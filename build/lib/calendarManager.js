@@ -46,20 +46,55 @@ let i18n = {};
 class jsonEvent {
   id;
   date;
+  dateEnd;
   startTime;
   endTime;
   calendarName;
   summary;
-  constructor(event, date, startTime, endTime, summary) {
+  constructor(event, date, startTime, endTime, dateEnd, summary) {
     this.id = event.id;
     this.calendarName = event.calendarName;
     this.summary = summary != null ? summary : event.summary;
     this.date = date;
     this.startTime = startTime;
     this.endTime = endTime;
+    this.dateEnd = dateEnd;
   }
   toString() {
     return this.isAllday() ? i18n.allDay : (this.startTime ? `${i18n.from} ${this.startTime}` : "") + (this.endTime ? `${(this.startTime ? " " : "") + i18n.until} ${this.endTime}` : "");
+  }
+  getStartLocale(locale = "de") {
+    return this.formatLocaleDateTime(this.startTime, locale);
+  }
+  getEndLocale(locale = "de") {
+    return this.formatLocaleDateTime(this.endTime, locale);
+  }
+  formatLocaleDateTime(timeStr, locale) {
+    if (!this.date || Number.isNaN(this.date.getTime())) {
+      return "";
+    }
+    if (this.isAllday()) {
+      return this.date.toLocaleDateString(locale, {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+    }
+    if (!timeStr) {
+      return "";
+    }
+    const d = new Date(this.date.getTime());
+    const [hours, minutes] = timeStr.split(":").map(Number);
+    if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
+      d.setHours(hours, minutes, 0, 0);
+    }
+    return d.toLocaleString(locale, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
   }
   isAllday() {
     return !this.startTime && !this.endTime;
@@ -136,6 +171,7 @@ class CalendarEvent {
     if (timeObj) {
       const firstDay = timeObj.start.startOf("D").diff(CalendarEvent.todayMidnight, "d");
       let time = timeObj.start.format("HH:mm");
+      const realEndDate = timeObj.end.toDate();
       if (!timeObj.start.isSame(timeObj.end)) {
         let lastDay = Math.min(
           timeObj.end.startOf("D").diff(CalendarEvent.todayMidnight, "d"),
@@ -145,7 +181,14 @@ class CalendarEvent {
         if (firstDay < -CalendarEvent.daysPast) {
           d = -CalendarEvent.daysPast;
         } else if (firstDay <= CalendarEvent.daysFuture && time != "00:00") {
-          days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time, void 0, timeObj.summary);
+          days[firstDay] = new jsonEvent(
+            this,
+            timeObj.start.toDate(),
+            time,
+            void 0,
+            realEndDate,
+            timeObj.summary
+          );
           d++;
         }
         time = timeObj.end.format("HH:mm");
@@ -159,6 +202,7 @@ class CalendarEvent {
             timeObj.start.add(d - firstDay, "d").toDate(),
             void 0,
             void 0,
+            realEndDate,
             timeObj.summary
           );
         }
@@ -173,6 +217,7 @@ class CalendarEvent {
           timeObj.start.toDate(),
           time != "00:00" ? time : void 0,
           void 0,
+          realEndDate,
           timeObj.summary
         );
         time = timeObj.end.format("HH:mm");

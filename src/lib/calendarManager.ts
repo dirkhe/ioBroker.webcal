@@ -23,18 +23,27 @@ export interface ICalendarTimeRangObj {
 export class jsonEvent {
     id: string | null;
     date: Date;
+    dateEnd?: Date;
     startTime?: string;
     endTime?: string;
     calendarName: string;
     summary?: string;
 
-    constructor(event: CalendarEvent, date: Date, startTime?: string, endTime?: string, summary?: string) {
+    constructor(
+        event: CalendarEvent,
+        date: Date,
+        startTime?: string,
+        endTime?: string,
+        dateEnd?: Date,
+        summary?: string,
+    ) {
         this.id = event.id;
         this.calendarName = event.calendarName;
         this.summary = summary ?? event.summary;
         this.date = date;
         this.startTime = startTime;
         this.endTime = endTime;
+        this.dateEnd = dateEnd;
     }
 
     toString(): string {
@@ -43,6 +52,43 @@ export class jsonEvent {
             : (this.startTime ? `${i18n.from} ${this.startTime}` : '') +
                   (this.endTime ? `${(this.startTime ? ' ' : '') + i18n.until} ${this.endTime}` : '');
     }
+
+    getStartLocale(locale = 'de'): string {
+        return this.formatLocaleDateTime(this.startTime, locale);
+    }
+
+    getEndLocale(locale = 'de'): string {
+        return this.formatLocaleDateTime(this.endTime, locale);
+    }
+
+    private formatLocaleDateTime(timeStr: string | undefined, locale: string): string {
+        if (!this.date || Number.isNaN(this.date.getTime())) {
+            return '';
+        }
+        if (this.isAllday()) {
+            return this.date.toLocaleDateString(locale, {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            });
+        }
+        if (!timeStr) {
+            return '';
+        }
+        const d = new Date(this.date.getTime());
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
+            d.setHours(hours, minutes, 0, 0);
+        }
+        return d.toLocaleString(locale, {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    }
+
     isAllday(): boolean {
         return !this.startTime && !this.endTime;
     }
@@ -124,6 +170,7 @@ export abstract class CalendarEvent implements webcal.ICalendarEventBase {
         if (timeObj) {
             const firstDay = timeObj.start.startOf('D').diff(CalendarEvent.todayMidnight, 'd');
             let time = timeObj.start.format('HH:mm');
+            const realEndDate: Date = timeObj.end.toDate();
             if (!timeObj.start.isSame(timeObj.end)) {
                 let lastDay = Math.min(
                     timeObj.end.startOf('D').diff(CalendarEvent.todayMidnight, 'd'),
@@ -136,7 +183,14 @@ export abstract class CalendarEvent implements webcal.ICalendarEventBase {
                     d = -CalendarEvent.daysPast;
                 } else if (firstDay <= CalendarEvent.daysFuture && time != '00:00') {
                     // Event start in timerange
-                    days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time, undefined, timeObj.summary);
+                    days[firstDay] = new jsonEvent(
+                        this,
+                        timeObj.start.toDate(),
+                        time,
+                        undefined,
+                        realEndDate,
+                        timeObj.summary,
+                    );
                     d++;
                 }
                 time = timeObj.end.format('HH:mm');
@@ -151,6 +205,7 @@ export abstract class CalendarEvent implements webcal.ICalendarEventBase {
                         timeObj.start.add(d - firstDay, 'd').toDate(),
                         undefined,
                         undefined,
+                        realEndDate,
                         timeObj.summary,
                     );
                 }
@@ -165,6 +220,7 @@ export abstract class CalendarEvent implements webcal.ICalendarEventBase {
                     timeObj.start.toDate(),
                     time != '00:00' ? time : undefined,
                     undefined,
+                    realEndDate,
                     timeObj.summary,
                 );
                 time = timeObj.end.format('HH:mm');

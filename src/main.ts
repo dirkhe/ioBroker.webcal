@@ -17,6 +17,7 @@ import { ICalReadOnlyClient, initLib as icalROInit } from './lib/iCalReadOnly';
 let adapter: Webcal;
 
 const i18n: Record<string, string> = {
+    _locale: 'en',
     allDay: 'all day',
     from: 'from',
     until: 'until',
@@ -199,9 +200,7 @@ class Webcal extends utils.Adapter {
             const language = systemConfig.common.language;
             if (language) {
                 try {
-                    const data = fs.readFileSync(
-                        path.join(__dirname, '..', 'admin', 'i18n', language, 'translations.json'),
-                    );
+                    const data = fs.readFileSync(path.join(__dirname, '..', 'admin', 'i18n', `${language}.json`));
                     if (data) {
                         const trans = JSON.parse(data.toString());
                         for (const key in i18n) {
@@ -211,6 +210,8 @@ class Webcal extends utils.Adapter {
                                 i18n[key] = trans[i18n[key]];
                             }
                         }
+                        i18n._locale = language;
+                        this.log.info(`use language ${i18n._locale}`);
                     } else {
                         this.log.warn('could not load translation, use english');
                     }

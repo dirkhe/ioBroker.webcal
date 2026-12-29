@@ -1,3 +1,4 @@
+import { Agent, fetch } from 'undici';
 import type { AdapterInstance } from '@iobroker/adapter-core';
 import { DAVClient, type DAVAccount, type DAVCalendar, type DAVCalendarObject, type DAVCredentials } from 'tsdav';
 import { IcalCalendarEvent, initLib as IcalInit } from './IcalCalendarEvent';
@@ -11,7 +12,6 @@ export function initLib(adapterInstance: AdapterInstance): void {
 export class DavCalCalendar implements webcal.ICalendarBase {
     name: string;
     client: DAVClient;
-    ignoreSSL = false;
     calendar: DAVCalendar | undefined;
 
     constructor(calConfig: webcal.IConfigCalendar) {
@@ -19,6 +19,8 @@ export class DavCalCalendar implements webcal.ICalendarBase {
         const params: {
             serverUrl: string;
             credentials: DAVCredentials;
+            fetch?: typeof globalThis.fetch;
+            fetchOptions?: RequestInit & { dispatcher: Agent };
             authMethod?: 'Basic' | 'Oauth';
             defaultAccountType?: DAVAccount['accountType'] | undefined;
         } =
@@ -47,8 +49,12 @@ export class DavCalCalendar implements webcal.ICalendarBase {
         if (!params.serverUrl.endsWith('/')) {
             params.serverUrl += '/';
         }
+        if (calConfig.ignoreSSL) {
+            // Keep fetch and its dispatcher on the same Undici version across Node releases.
+            params.fetch = fetch;
+            params.fetchOptions = { dispatcher: new Agent({ connect: { rejectUnauthorized: false } }) };
+        }
         this.client = new DAVClient(params);
-        this.ignoreSSL = !!calConfig.ignoreSSL;
     }
 
     /**
@@ -102,11 +108,6 @@ export class DavCalCalendar implements webcal.ICalendarBase {
         startDateISOString?: string,
         endDateISOString?: string,
     ): Promise<DAVCalendarObject[]> {
-        let storeDefaultIgnoreSSL: string | undefined | null = null;
-        if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != '0') {
-            storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-            process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-        }
         const searchParams: any = {
             calendar: await this.getCalendar(),
         };
@@ -116,11 +117,7 @@ export class DavCalCalendar implements webcal.ICalendarBase {
                 end: endDateISOString || startDateISOString,
             };
         }
-        return this.client.fetchCalendarObjects(searchParams).finally(() => {
-            if (storeDefaultIgnoreSSL !== null) {
-                process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
-            }
-        });
+        return this.client.fetchCalendarObjects(searchParams);
     }
 
     /**
@@ -171,11 +168,6 @@ export class DavCalCalendar implements webcal.ICalendarBase {
      * @returns Server response, like {ok:boolen}
      */
     async addEvent(data: webcal.ICalendarEventData): Promise<any> {
-        let storeDefaultIgnoreSSL: string | undefined | null = null;
-        if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != '0') {
-            storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-            process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-        }
         let result;
         try {
             const calendarEventData = IcalCalendarEvent.createIcalEventString(data);
@@ -190,19 +182,11 @@ export class DavCalCalendar implements webcal.ICalendarBase {
                 message: error,
             };
         }
-        if (storeDefaultIgnoreSSL !== null) {
-            process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
-        }
         //console.log(result);
         //console.log(result.ok);
         return result;
     }
     async updateEvent(data: webcal.ICalendarEventData): Promise<any> {
-        let storeDefaultIgnoreSSL: string | undefined | null = null;
-        if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != '0') {
-            storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-            process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-        }
         let result;
         try {
             const calendarEventData = IcalCalendarEvent.createIcalEventString(data);
@@ -219,9 +203,6 @@ export class DavCalCalendar implements webcal.ICalendarBase {
                 message: error,
             };
         }
-        if (storeDefaultIgnoreSSL !== null) {
-            process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
-        }
         //console.log(result);
         //console.log(result.ok);
         return result;
@@ -233,11 +214,6 @@ export class DavCalCalendar implements webcal.ICalendarBase {
      * @returns Server response, like {ok:boolen}
      */
     async deleteEvent(id: string): Promise<any> {
-        let storeDefaultIgnoreSSL: string | undefined | null = null;
-        if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != '0') {
-            storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-            process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-        }
         let result;
         try {
             result = await this.client.deleteCalendarObject({
@@ -251,9 +227,6 @@ export class DavCalCalendar implements webcal.ICalendarBase {
                 ok: false,
                 message: error,
             };
-        }
-        if (storeDefaultIgnoreSSL !== null) {
-            process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
         }
         //console.log(result);
         //console.log(result.ok);

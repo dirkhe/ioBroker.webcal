@@ -76,6 +76,7 @@ describe('iCalReadOnly', () => {
         expect(err).to.equal(null);
         expect(events).to.have.lengthOf(1);
         expect(events[0].summary).to.equal('Müllabfuhr');
+        expect(axiosStub.firstCall.args[0]).not.to.have.property('httpsAgent');
         expect(axiosStub.firstCall.args[0]).to.deep.include({
             method: 'get',
             responseType: 'text',
@@ -112,7 +113,7 @@ describe('iCalReadOnly', () => {
         );
     });
 
-    it('temporarily disables TLS check when ignoreSSL is true and restores it afterwards', async () => {
+    it('scopes ignoreSSL to this calendar without changing global TLS settings', async () => {
         process.env.NODE_TLS_REJECT_UNAUTHORIZED = '1';
         let envInsideCall: string | undefined;
         axiosStub.callsFake(() => {
@@ -123,7 +124,8 @@ describe('iCalReadOnly', () => {
         const client = new ICalReadOnlyClient({ ...baseConfig, ignoreSSL: true });
         await client.loadEvents([], new Date('2025-06-09T00:00:00Z'), new Date('2025-06-12T00:00:00Z'));
 
-        expect(envInsideCall).to.equal('0');
+        expect(axiosStub.firstCall.args[0].httpsAgent.options.rejectUnauthorized).to.equal(false);
+        expect(envInsideCall).to.equal('1');
         expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).to.equal('1');
     });
 

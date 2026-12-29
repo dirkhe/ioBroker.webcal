@@ -1,3 +1,4 @@
+import { Agent, fetch } from 'undici';
 import type { AdapterInstance } from '@iobroker/adapter-core';
 import { utils } from '@iobroker/testing';
 import type { expect as ExpectType } from 'chai' with { 'resolution-mode': 'import' };
@@ -141,7 +142,7 @@ describe('calDav', () => {
         expect(err2).to.equal('dav error');
     });
 
-    it('handles ignoreSSL during loadEvents and restores env', async () => {
+    it('scopes ignoreSSL to this calendar without changing global TLS settings', async () => {
         process.env.NODE_TLS_REJECT_UNAUTHORIZED = '1';
         let envInsideFetch: string | undefined;
         mockDavInstance.fetchCalendarObjects.callsFake(() => {
@@ -152,7 +153,9 @@ describe('calDav', () => {
         const cal = new DavCalCalendar({ ...baseConfig, ignoreSSL: true });
         await cal.loadEvents([], new Date('2025-06-09T00:00:00Z'), new Date('2025-06-12T00:00:00Z'));
 
-        expect(envInsideFetch).to.equal('0');
+        expect(davClientStub.firstCall.args[0].fetch).to.equal(fetch);
+        expect(davClientStub.firstCall.args[0].fetchOptions.dispatcher).to.be.instanceOf(Agent);
+        expect(envInsideFetch).to.equal('1');
         expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).to.equal('1');
     });
 

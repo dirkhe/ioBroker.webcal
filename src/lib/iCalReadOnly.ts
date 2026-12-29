@@ -1,3 +1,4 @@
+import { Agent } from 'node:https';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import type { AdapterInstance } from '@iobroker/adapter-core';
@@ -14,11 +15,9 @@ export function initLib(adapterInstance: AdapterInstance): void {
 export class ICalReadOnlyClient implements webcal.ICalendarBase {
     name: string;
     private axiosOptions: AxiosRequestConfig;
-    ignoreSSL = false;
 
     constructor(calConfig: webcal.IConfigCalendar) {
         this.name = calConfig.name;
-        this.ignoreSSL = !!calConfig.ignoreSSL;
 
         this.axiosOptions = {
             method: 'get',
@@ -26,6 +25,9 @@ export class ICalReadOnlyClient implements webcal.ICalendarBase {
             url: calConfig.serverUrl,
         };
 
+        if (calConfig.ignoreSSL) {
+            this.axiosOptions.httpsAgent = new Agent({ rejectUnauthorized: false });
+        }
         if (calConfig.username) {
             this.axiosOptions.auth = {
                 username: calConfig.username,
@@ -43,11 +45,6 @@ export class ICalReadOnlyClient implements webcal.ICalendarBase {
      * @returns null or errorstring
      */
     loadEvents(calEvents: webcal.ICalendarEventBase[], startDate: Date, endDate: Date): Promise<string | null> {
-        let storeDefaultIgnoreSSL: string | undefined | null = null;
-        if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != '0') {
-            storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-            process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-        }
         return axios(this.axiosOptions)
             .then((response: { data: string }) => {
                 if (response.data) {
@@ -69,11 +66,6 @@ export class ICalReadOnlyClient implements webcal.ICalendarBase {
             })
             .catch((reason: { message: any }) => {
                 return reason.message;
-            })
-            .finally(() => {
-                if (storeDefaultIgnoreSSL !== null) {
-                    process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
-                }
             });
     }
 

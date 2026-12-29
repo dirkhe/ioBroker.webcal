@@ -145,7 +145,7 @@ sendTo("webcal.0", "updateEvents", {
 	log(events);	
   })
 ```
-only fields `start` and ,`summary` are mandatory 
+only field `id` is mandatory, which could be found in events.XXX.data
 
 **delete Event**
 possible via Script:

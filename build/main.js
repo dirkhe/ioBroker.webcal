@@ -132,7 +132,9 @@ class Webcal extends utils.Adapter {
         return new import_iCalReadOnly.ICalReadOnlyClient(calConfig);
       } else if (calConfig.password) {
         if (calConfig.authMethod == "google") {
-          this.log.info(`create google calendar: ${calConfig.name}`);
+          this.log.warn(
+            `Calendar "${calConfig.name}": Google Calendar API support is deprecated and will be removed in an upcoming release. Use Download (iCal) for read-only access or CalDAV for write access.`
+          );
           return new import_google.GoogleCalendar(calConfig);
         }
         this.log.info(`create DAV calendar: ${calConfig.name}`);

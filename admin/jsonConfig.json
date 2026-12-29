@@ -202,7 +202,7 @@
                                     "value": "Oauth"
                                 },
                                 {
-                                    "label": "google",
+                                    "label": "Google Calendar (deprecated)",
                                     "value": "google"
                                 },
                                 {

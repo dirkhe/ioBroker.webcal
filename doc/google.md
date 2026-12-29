@@ -1,5 +1,24 @@
-# Google Calendar API
-see https://developers.google.com/calendar/caldav/v2/guide
+# Google Calendar API (deprecated)
+
+> [!WARNING]
+> Webcal will remove the `google` authentication method in an upcoming release. Existing configurations remain supported for now. Webcal logs a warning when it initializes an active Google API calendar.
+
+For external Google OAuth projects with publishing status **Testing**, [Google limits refresh tokens to seven days](https://developers.google.com/identity/protocols/oauth2#expiration) when Calendar access is requested. After expiry you must authorize access again. This specific limit does not apply to projects in **Production**. The effort required to complete and maintain Google OAuth verification is too high for this project.
+
+## Migrate to iCal Download
+
+If you only read events, you can continue using Google Calendar through an iCal feed.
+
+1. In Google Calendar on the web, open **Settings**, select the calendar and open **Integrate calendar**.
+2. Copy the [secret address in iCal format](https://support.google.com/calendar/answer/37648?hl=en). Keep it private, including in screenshots and logs. Your organization may restrict this option.
+3. In Webcal, keep the existing calendar name so event filters still match. Clear the client ID, refresh token and client secret before switching the authentication method to **Download**. Paste the iCal address into the server URL field.
+4. Save the settings and verify that the expected events appear in the adapter's data points.
+
+**Download is read-only.** If your automations create, update or delete events, migrate them to a writable calendar such as CalDAV before the Google API integration is removed.
+
+## Legacy Google API setup
+
+The following instructions are retained for existing installations.
 
 - SignIn on [https://console.developers.google.com/projectselector/apis/credentials](https://console.developers.google.com/projectselector/apis/credentials)
 - Click on create a project [![grafik.png](images/google/Utkgrafik.png)](images/google/Utkgrafik.png)
@@ -67,7 +86,7 @@ Open [OAuth 2.0 Playground](https://developers.google.com/oauthplayground/)
 
 Use the following settings in ioBroker
 
-- auth Methold = google
+- Authentication method = Google Calendar (deprecated)
 - Secret = Client Secret (from JSON file)
 - refresh token = which you get from above
 - client ID = your clientID (from JSON file)

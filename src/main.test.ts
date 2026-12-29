@@ -144,9 +144,14 @@ describe('main (Webcal adapter)', () => {
 
             const gg = adapterInstance.createCalendarFromConfig({ ...baseCal, authMethod: 'google' });
             expect(gg).to.equal(fakeGoogleCal);
+            expect(adapterInstance.log.warn).to.have.been.calledWith(
+                sinon.match(/TestCal.*Google Calendar API support is deprecated/),
+            );
 
             const dav = adapterInstance.createCalendarFromConfig({ ...baseCal, authMethod: 'Basic' });
             expect(dav).to.equal(fakeDavCal);
+            adapterInstance.createCalendarFromConfig({ ...baseCal, authMethod: 'google', inactive: true });
+            expect(adapterInstance.log.warn).to.have.been.calledOnce;
         });
     });
 

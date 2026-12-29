@@ -13,7 +13,7 @@
 ## webcal adapter for ioBroker
 
 with this ioBroker adapter you can 
-- fetch events from WEBDAV, CALDAV, CARDDAV or Google Calendar.
+- fetch events from WEBDAV, CALDAV, CARDDAV or Google Calendar (direct API access deprecated).
 - add new Calendar items based on events
 
 ### Calendar Accounts
@@ -22,14 +22,11 @@ use basic auth and following Url (you can get it by shared link)
 
 `https://<domain>/<optional basePath>/remote.php/dav/calendars/<username>/<optional displaName>`
 
-**Google**   
-  see [using Google API](doc/google.md)
-- Use the following settings in ioBroker
-    - name = internal name, if this matches google-calendar name, this will used
-	- auth Methold = google
-	- Secret = Client Secret
-	- refresh token = which you get from above
-	- client ID = your clientID
+**Google Calendar API (deprecated)**
+
+The `google` authentication method still works with existing credentials and is scheduled for removal in an upcoming release. For external OAuth projects in **Testing**, Google Calendar refresh tokens expire after seven days. The effort required to complete and maintain Google OAuth verification is too high for this project.
+
+For read-only access, switch to [iCal Download](doc/google.md#migrate-to-ical-download). If your automations create, update or delete events, you will need a writable calendar such as CalDAV. See the [Google Calendar guide](doc/google.md) for details.
 
 **Download iCal**
   you can download an ical calendar for calendar, which not support dav. But this is than readonly, means no Calendar items could be added
@@ -203,6 +200,7 @@ This project uses the following components:
   * ()
 -->
 ### **WORK IN PROGRESS**
+* (dirkhe) Deprecate the Google Calendar API integration and warn users before its removal in an upcoming release. See the [migration guide](doc/google.md#migrate-to-ical-download).
 * (dirkhe) Re-enable compact mode support
 * (dirkhe) Include recurring and ongoing iCal events that started before the requested date range (#122)
 * (dirkhe) adaptres reponsive design #88

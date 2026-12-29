@@ -82,6 +82,29 @@
                 "zh-cn": "改进伐木\n固定传感器没有存储"
             }
         },
+        "messages": [
+            {
+                "condition": {
+                    "operand": "and",
+                    "rules": ["oldVersion<2.0.0", "newVersion>=1.6.0"]
+                },
+                "title": {
+                    "en": "Important update to upcoming version 2.0",
+                    "de": "Wichtiges Update auf zukpünftige Version 2.0"
+                },
+                "text": {
+                    "en": "Google Calendar API support is deprecated and will be removed in a future release.",
+                    "de": "Die Google-Calendar-API wird in einer zukünftigen Version entfernt."
+                },
+                "link": "https://github.com/dirkhe/ioBroker.webcal/blob/master/doc/google.md",
+                "linkText": {
+                    "en": "Migration guide",
+                    "de": "Migrationsanleitung"
+                },
+                "level": "warn",
+                "buttons": ["ok"]
+            }
+        ],
         "titleLang": {
             "en": "webcal",
             "de": "webcal",
@@ -108,15 +131,8 @@
             "uk": "отримувати події з календаря WEBDAV, CALDAV, CARDDAV або календаря Google",
             "zh-cn": "从 WEBDAV、CALDAV、CARDDAV 日历或 Google 日历中获取事件"
         },
-        "authors": [
-            "dummy@gitlab.com"
-        ],
-        "keywords": [
-            "Calendar",
-            "WEBDAV",
-            "CALDAV",
-            "Google Calendar"
-        ],
+        "authors": ["dummy@gitlab.com"],
+        "keywords": ["Calendar", "WEBDAV", "CALDAV", "Google Calendar"],
         "licenseInformation": {
             "license": "MIT",
             "type": "free"

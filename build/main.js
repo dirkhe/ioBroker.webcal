@@ -29,7 +29,6 @@ var import_calendarManager = require("./lib/calendarManager");
 var import_eventManager = require("./lib/eventManager");
 var import_google = require("./lib/google");
 var import_iCalReadOnly = require("./lib/iCalReadOnly");
-let adapter;
 const i18n = {
   _locale: "en",
   allDay: "all day",
@@ -102,9 +101,9 @@ class Webcal extends utils.Adapter {
       if (this.config.intervall > 0) {
         if (this.config.intervall < 10) {
           this.config.intervall = 10;
-          adapter.log.info("minimum fetching time of calendar ar 10 minutes");
+          this.log.info("minimum fetching time of calendar ar 10 minutes");
         }
-        adapter.log.info(`fetch calendar data all ${this.config.intervall} minutes`);
+        this.log.info(`fetch calendar data all ${this.config.intervall} minutes`);
         this.updateCalenderIntervall = this.setInterval(
           this.fetchCalendars.bind(this),
           this.config.intervall * 6e4
@@ -157,7 +156,7 @@ class Webcal extends utils.Adapter {
    */
   async addEvent(expression, summary) {
     var _a;
-    adapter.log.debug(`add event to calender: ${expression}`);
+    this.log.debug(`add event to calender: ${expression}`);
     let terms = expression.split("@", 2);
     expression = ` ${expression}`;
     const calendarName = terms.length > 1 ? terms[1] : ((_a = this.eventManager.events[summary]) == null ? void 0 : _a.defaultCalendar) || void 0;
@@ -285,7 +284,7 @@ ${error}`);
               void this.setState(id, result.statusText, true);
               void this.fetchCalendars();
               const timerID = this.addTimer(
-                adapter.setTimeout(() => {
+                this.setTimeout(() => {
                   void this.setState(id, "", true);
                   if (timerID) {
                     this.clearTimer(timerID);
@@ -369,7 +368,7 @@ ${error}`);
         if (typeof obj.message == "object" && obj.message.events) {
           const calendar = this.getCalendarFromMessage(obj);
           if (calendar) {
-            adapter.log.debug(`add Events to ${calendar.name}`);
+            this.log.debug(`add Events to ${calendar.name}`);
             for (const i in obj.message.events) {
               const event = obj.message.events[i];
               event.startDate = import_calendarManager.CalendarEvent.parseDateTime(event.start);
@@ -402,7 +401,7 @@ ${error}`);
         if (typeof obj.message == "object" && obj.message.events) {
           const calendar = this.getCalendarFromMessage(obj);
           if (calendar) {
-            adapter.log.debug(`update Events to ${calendar.name}`);
+            this.log.debug(`update Events to ${calendar.name}`);
             for (const i in obj.message.events) {
               const event = obj.message.events[i];
               if (!event.id) {
@@ -447,7 +446,7 @@ ${error}`);
               obj.callback
             );
           }
-          adapter.log.debug(`delete Events from ${calendar.name}`);
+          this.log.debug(`delete Events from ${calendar.name}`);
           for (const i in obj.message.events) {
             const event = obj.message.events[i];
             if (!event.id) {
@@ -472,8 +471,8 @@ ${error}`);
   }
 }
 if (require.main !== module) {
-  module.exports = (options) => adapter = new Webcal(options);
+  module.exports = (options) => new Webcal(options);
 } else {
-  (() => adapter = new Webcal())();
+  new Webcal();
 }
 //# sourceMappingURL=main.js.map

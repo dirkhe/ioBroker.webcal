@@ -8,7 +8,6 @@ import type { Event } from './eventManager';
 dayjs.extend(dayjs_timezone);
 dayjs.extend(dayjs_utc);
 export const localTimeZone = dayjs.tz.guess();
-dayjs.tz.setDefault(localTimeZone);
 
 let adapter: AdapterInstance;
 let i18n: Record<string, string> = {};

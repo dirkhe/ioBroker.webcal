@@ -125,7 +125,7 @@ export class Event {
     reset(): void {
         this.stateValues = {};
         if (this.nowFlag && this.nowFlag.timerID) {
-            clearTimeout(this.nowFlag.timerID);
+            adapter.clearTimeout(this.nowFlag.timerID);
         }
         this.nowFlag = null;
     }
@@ -187,7 +187,7 @@ export class Event {
         let stateText = '';
         if (this.nowFlag) {
             if (this.nowFlag.timerID != undefined) {
-                clearTimeout(this.nowFlag.timerID);
+                adapter.clearTimeout(this.nowFlag.timerID);
                 this.nowFlag.timerID = undefined;
             }
             if (this.nowFlag.allDay) {
@@ -241,7 +241,7 @@ export class EventManager {
         adapter = adapterInstance;
         i18n = i18nInstance;
         this.events = {};
-        Event.namespace = `${adapter.namespace}.${Event.namespace}`;
+        Event.namespace = `${adapter.namespace}.events.`;
     }
 
     init(config: ioBroker.AdapterConfig): void {
@@ -323,7 +323,7 @@ export class EventManager {
                 }
             }
         });
-        adapter.setTimeout(this.syncIQontrolStates.bind(this), 2000);
+        this.iQontrolTimerID = adapter.setTimeout(this.syncIQontrolStates.bind(this), 2000);
     }
     addEventFlagObject(id: string, name: string): void {
         const obj: ioBroker.StateObject = {
@@ -404,10 +404,6 @@ export class EventManager {
     }
 
     resetAll(): void {
-        /*
-		if (this.iQontrolTimerID) {
-			clearTimeout(this.iQontrolTimerID);
-		} */
         for (const evID in this.events) {
             this.events[evID].reset();
         }

@@ -130,7 +130,7 @@
         "loglevel": "info",
         "mode": "daemon",
         "type": "date-and-time",
-        "compact": false,
+        "compact": true,
         "connectionType": "cloud",
         "dataSource": "poll",
         "messagebox": true,

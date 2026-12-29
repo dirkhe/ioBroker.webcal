@@ -137,7 +137,7 @@ class Event {
   reset() {
     this.stateValues = {};
     if (this.nowFlag && this.nowFlag.timerID) {
-      clearTimeout(this.nowFlag.timerID);
+      adapter.clearTimeout(this.nowFlag.timerID);
     }
     this.nowFlag = null;
   }
@@ -185,7 +185,7 @@ class Event {
     let stateText = "";
     if (this.nowFlag) {
       if (this.nowFlag.timerID != void 0) {
-        clearTimeout(this.nowFlag.timerID);
+        adapter.clearTimeout(this.nowFlag.timerID);
         this.nowFlag.timerID = void 0;
       }
       if (this.nowFlag.allDay) {
@@ -231,7 +231,7 @@ class EventManager {
     adapter = adapterInstance;
     i18n = i18nInstance;
     this.events = {};
-    Event.namespace = `${adapter.namespace}.${Event.namespace}`;
+    Event.namespace = `${adapter.namespace}.events.`;
   }
   init(config) {
     adapter.log.info("init events");
@@ -303,7 +303,7 @@ class EventManager {
         }
       }
     });
-    adapter.setTimeout(this.syncIQontrolStates.bind(this), 2e3);
+    this.iQontrolTimerID = adapter.setTimeout(this.syncIQontrolStates.bind(this), 2e3);
   }
   addEventFlagObject(id, name) {
     const obj = {

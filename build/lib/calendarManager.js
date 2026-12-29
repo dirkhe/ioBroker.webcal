@@ -40,7 +40,6 @@ var import_utc = __toESM(require("dayjs/plugin/utc"));
 import_dayjs.default.extend(import_timezone.default);
 import_dayjs.default.extend(import_utc.default);
 const localTimeZone = import_dayjs.default.tz.guess();
-import_dayjs.default.tz.setDefault(localTimeZone);
 let adapter;
 let i18n = {};
 class jsonEvent {

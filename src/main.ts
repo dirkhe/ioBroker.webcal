@@ -14,8 +14,6 @@ import { EventManager } from './lib/eventManager';
 import { GoogleCalendar, initLib as googleInit } from './lib/google';
 import { ICalReadOnlyClient, initLib as icalROInit } from './lib/iCalReadOnly';
 
-let adapter: Webcal;
-
 const i18n: Record<string, string> = {
     _locale: 'en',
     allDay: 'all day',
@@ -91,9 +89,9 @@ class Webcal extends utils.Adapter {
             if (this.config.intervall > 0) {
                 if (this.config.intervall < 10) {
                     this.config.intervall = 10;
-                    adapter.log.info('minimum fetching time of calendar ar 10 minutes');
+                    this.log.info('minimum fetching time of calendar ar 10 minutes');
                 }
-                adapter.log.info(`fetch calendar data all ${this.config.intervall} minutes`);
+                this.log.info(`fetch calendar data all ${this.config.intervall} minutes`);
                 this.updateCalenderIntervall = this.setInterval(
                     this.fetchCalendars.bind(this),
                     this.config.intervall * 60000,
@@ -148,7 +146,7 @@ class Webcal extends utils.Adapter {
      * @returns statusObject
      */
     async addEvent(expression: string, summary: string): Promise<{ statusText: string; errNo: number }> {
-        adapter.log.debug(`add event to calender: ${expression}`);
+        this.log.debug(`add event to calender: ${expression}`);
         let terms = expression.split('@', 2);
         expression = ` ${expression}`; // for formatting in msg
         const calendarName =
@@ -292,7 +290,7 @@ class Webcal extends utils.Adapter {
                             void this.setState(id, result.statusText, true);
                             void this.fetchCalendars();
                             const timerID: ioBroker.Timeout | undefined = this.addTimer(
-                                adapter.setTimeout(() => {
+                                this.setTimeout(() => {
                                     void this.setState(id, '', true);
                                     if (timerID) {
                                         this.clearTimer(timerID);
@@ -397,7 +395,7 @@ class Webcal extends utils.Adapter {
                 if (typeof obj.message == 'object' && obj.message.events) {
                     const calendar = this.getCalendarFromMessage(obj);
                     if (calendar) {
-                        adapter.log.debug(`add Events to ${calendar.name}`);
+                        this.log.debug(`add Events to ${calendar.name}`);
                         for (const i in obj.message.events) {
                             const event = obj.message.events[i];
                             event.startDate = CalendarEvent.parseDateTime(event.start);
@@ -444,7 +442,7 @@ class Webcal extends utils.Adapter {
                 if (typeof obj.message == 'object' && obj.message.events) {
                     const calendar = this.getCalendarFromMessage(obj);
                     if (calendar) {
-                        adapter.log.debug(`update Events to ${calendar.name}`);
+                        this.log.debug(`update Events to ${calendar.name}`);
                         for (const i in obj.message.events) {
                             const event = obj.message.events[i];
                             if (!event.id) {
@@ -500,7 +498,7 @@ class Webcal extends utils.Adapter {
                             obj.callback,
                         );
                     }
-                    adapter.log.debug(`delete Events from ${calendar.name}`);
+                    this.log.debug(`delete Events from ${calendar.name}`);
                     for (const i in obj.message.events) {
                         const event = obj.message.events[i];
                         if (!event.id) {
@@ -527,8 +525,8 @@ class Webcal extends utils.Adapter {
 
 if (require.main !== module) {
     // Export the constructor in compact mode
-    module.exports = (options: Partial<utils.AdapterOptions> | undefined) => (adapter = new Webcal(options));
+    module.exports = (options: Partial<utils.AdapterOptions> | undefined) => new Webcal(options);
 } else {
     // otherwise start the instance directly
-    (() => (adapter = new Webcal()))();
+    new Webcal();
 }

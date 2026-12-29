@@ -4,7 +4,7 @@
     "description": "webcal",
     "author": {
         "name": "dirkhe",
-        "email": "dirkhe@dummy.gitlab.com"
+        "email": "dummy@gitlab.com"
     },
     "homepage": "https://github.com/dirkhe/ioBroker.webcal",
     "license": "MIT",

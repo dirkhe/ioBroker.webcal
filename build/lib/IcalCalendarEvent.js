@@ -65,14 +65,8 @@ ${calendarEventData.replace(/\s*([:;=])\s*/gm, "$1")}`);
           continue;
         }
       }
-      const ev = new IcalCalendarEvent(event, calTimezone, calendarName, startDate, endDate);
-      if (ev) {
-        if (checkDateRange) {
-          const timeObj = ev.getNextTimeObj(true);
-          if (!timeObj || timeObj.startDate < startDate || timeObj.endDate > endDate) {
-            continue;
-          }
-        }
+      const ev = new IcalCalendarEvent(event, calTimezone, calendarName, startDate, endDate, checkDateRange);
+      if (!checkDateRange || ev.getNextTimeObj(true)) {
         result.push(ev);
       }
     }
@@ -85,6 +79,7 @@ class IcalCalendarEvent extends import_calendarManager.CalendarEvent {
   icalEvent;
   timezone;
   recurIterator;
+  range;
   static fromData(calendarEventData, calendarName, startDate, endDate) {
     try {
       adapter.log.debug(`parse calendar data:
@@ -111,8 +106,11 @@ ${optimizedData}`);
       return null;
     }
   }
-  constructor(eventComp, calTimezone, calendarName, startDate, endDate) {
+  constructor(eventComp, calTimezone, calendarName, startDate, endDate, checkDateRange = false) {
     super(endDate, calendarName, null);
+    if (checkDateRange) {
+      this.range = { start: startDate, end: endDate };
+    }
     this.timezone = calTimezone;
     try {
       this.icalEvent = new import_ical.default.Event(eventComp);
@@ -146,6 +144,20 @@ ${optimizedData}`);
     return stopUnixTime;
   }
   getNextTimeObj(isFirstCall) {
+    let occurrence = this.nextOccurrence(isFirstCall);
+    if (!this.range) {
+      return occurrence;
+    }
+    const { start, end } = this.range;
+    while (occurrence) {
+      if (occurrence.startDate <= end && (occurrence.startDate >= start || occurrence.endDate > start)) {
+        return occurrence;
+      }
+      occurrence = this.nextOccurrence(false);
+    }
+    return null;
+  }
+  nextOccurrence(isFirstCall) {
     let start;
     let end;
     let itemSummary;

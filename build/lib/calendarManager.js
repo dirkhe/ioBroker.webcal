@@ -170,13 +170,12 @@ class CalendarEvent {
     const days = {};
     if (timeObj) {
       const firstDay = timeObj.start.startOf("D").diff(CalendarEvent.todayMidnight, "d");
-      let time = timeObj.start.format("HH:mm");
+      const time = timeObj.start.format("HH:mm");
       const realEndDate = timeObj.end.toDate();
       if (!timeObj.start.isSame(timeObj.end)) {
-        let lastDay = Math.min(
-          timeObj.end.startOf("D").diff(CalendarEvent.todayMidnight, "d"),
-          CalendarEvent.daysFuture
-        );
+        const endDay = timeObj.end.startOf("D").diff(CalendarEvent.todayMidnight, "d");
+        const endsAtMidnight = timeObj.end.isSame(timeObj.end.startOf("D"));
+        const lastDay = Math.min(endsAtMidnight ? endDay - 1 : endDay, CalendarEvent.daysFuture);
         let d = firstDay;
         if (firstDay < -CalendarEvent.daysPast) {
           d = -CalendarEvent.daysPast;
@@ -191,11 +190,6 @@ class CalendarEvent {
           );
           d++;
         }
-        time = timeObj.end.format("HH:mm");
-        if (time == "00:00") {
-          lastDay--;
-          time = "23:59";
-        }
         for (; d <= lastDay; d++) {
           days[d] = new jsonEvent(
             this,
@@ -206,10 +200,9 @@ class CalendarEvent {
             timeObj.summary
           );
         }
-        if (time != "23:59") {
-          if (days[lastDay]) {
-            days[lastDay].endTime = time;
-          }
+        const endTime = timeObj.end.format("HH:mm");
+        if (days[endDay] && endTime != "23:59") {
+          days[endDay].endTime = endTime;
         }
       } else if (firstDay >= -CalendarEvent.daysPast && firstDay <= CalendarEvent.daysFuture) {
         days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time, time, realEndDate, timeObj.summary);

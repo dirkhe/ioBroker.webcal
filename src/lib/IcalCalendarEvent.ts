@@ -45,14 +45,8 @@ export function getAllIcalCalendarEvents(
                     continue;
                 }
             }
-            const ev: IcalCalendarEvent = new IcalCalendarEvent(event, calTimezone, calendarName, startDate, endDate);
-            if (ev) {
-                if (checkDateRange) {
-                    const timeObj = ev.getNextTimeObj(true);
-                    if (!timeObj || timeObj.startDate < startDate || timeObj.endDate > endDate) {
-                        continue;
-                    }
-                }
+            const ev = new IcalCalendarEvent(event, calTimezone, calendarName, startDate, endDate, checkDateRange);
+            if (!checkDateRange || ev.getNextTimeObj(true)) {
                 result.push(ev);
             }
         }
@@ -66,6 +60,7 @@ export class IcalCalendarEvent extends CalendarEvent {
     icalEvent?: ICAL.Event;
     timezone?: ICAL.Timezone | null;
     recurIterator?: ICAL.RecurExpansion;
+    private readonly range?: { start: Date; end: Date };
 
     static fromData(
         calendarEventData: string,
@@ -104,8 +99,12 @@ export class IcalCalendarEvent extends CalendarEvent {
         calendarName: string,
         startDate: Date,
         endDate: Date,
+        checkDateRange = false,
     ) {
         super(endDate, calendarName, null);
+        if (checkDateRange) {
+            this.range = { start: startDate, end: endDate };
+        }
         this.timezone = calTimezone;
         try {
             this.icalEvent = new ICAL.Event(eventComp);
@@ -115,25 +114,6 @@ export class IcalCalendarEvent extends CalendarEvent {
 
             if (this.icalEvent.isRecurring()) {
                 this.recurIterator = this.icalEvent.iterator();
-                /*
-				if (!["HOURLY", "SECONDLY", "MINUTELY"].includes(this.icalEvent.getRecurrenceTypes())) {
-					const timeObj = this.getNextTimeObj(true);
-					if (timeObj) {
-						const startTime = ICAL.Time.fromData(
-							{
-								year: startDate.getFullYear(),
-								month: startDate.getMonth() + 1,
-								day: startDate.getDate() - 1,
-								hour: timeObj.startDate.getHours(),
-								minute: timeObj.startDate.getMinutes(),
-							},
-							this.timezone,
-						);
-						this.recurIterator = this.icalEvent.iterator();
-						this.recurIterator.next(startTime);
-					}
-				}
-				*/
             }
         } catch (error: any) {
             adapter.log.error(`could not read calendar Event: ${error}`);
@@ -164,6 +144,22 @@ export class IcalCalendarEvent extends CalendarEvent {
     }
 
     getNextTimeObj(isFirstCall: boolean): ICalendarTimeRangObj | null {
+        let occurrence = this.nextOccurrence(isFirstCall);
+        if (!this.range) {
+            return occurrence;
+        }
+        const { start, end } = this.range;
+        while (occurrence) {
+            // An event ending at the lower bound is over, but a reminder at that instant belongs to today.
+            if (occurrence.startDate <= end && (occurrence.startDate >= start || occurrence.endDate > start)) {
+                return occurrence;
+            }
+            occurrence = this.nextOccurrence(false);
+        }
+        return null;
+    }
+
+    private nextOccurrence(isFirstCall: boolean): ICalendarTimeRangObj | null {
         let start: ICAL.Time;
         let end: ICAL.Time;
         let itemSummary: string | undefined;

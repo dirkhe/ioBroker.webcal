@@ -203,6 +203,7 @@ This project uses the following components:
   * ()
 -->
 ### **WORK IN PROGRESS**
+* (dirkhe) Include recurring and ongoing iCal events that started before the requested date range (#122)
 * (dirkhe) adaptres reponsive design #88
 * (dirkhe) replace ignoreSSL logik
 * (dirkhe) add startLocale,endLocale and dateEnd to JSON data #134

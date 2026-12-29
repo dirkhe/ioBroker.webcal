@@ -299,6 +299,47 @@ describe('IcalCalendarEvent', () => {
     });
 
     describe('getAllIcalCalendarEvents', () => {
+        it('includes a biweekly Monday series that started before the requested day (#122)', () => {
+            const ics = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'BEGIN:VEVENT',
+                'UID:biweekly',
+                'SUMMARY:Putzfrau',
+                'DTSTART;TZID=Europe/Berlin:20250407T071500',
+                'DTEND;TZID=Europe/Berlin:20250407T093000',
+                'RRULE:FREQ=WEEKLY;WKST=MO;INTERVAL=2;BYDAY=MO',
+                'END:VEVENT',
+                'END:VCALENDAR',
+            ].join('\r\n');
+            const monday = new Date('2025-05-05T00:00:00');
+            const events = getAllIcalCalendarEvents(ics, 'home', monday, new Date('2025-05-05T23:59:59'), true);
+            expect(events).to.have.lengthOf(1);
+            const event = events[0] as IcalCalendarEvent;
+            expect(event.getNextTimeObj(true)?.startDate).to.deep.equal(new Date('2025-05-05T07:15:00'));
+            expect(event.getNextTimeObj(false)).to.equal(null);
+            const offWeek = getAllIcalCalendarEvents(
+                ics,
+                'home',
+                new Date('2025-05-12T00:00:00'),
+                new Date('2025-05-12T23:59:59'),
+                true,
+            );
+            expect(offWeek).to.have.lengthOf(0);
+        });
+
+        it('keeps ongoing events and distinguishes midnight reminders from events ending at midnight', () => {
+            const start = new Date('2025-06-14T00:00:00Z');
+            const end = new Date('2025-06-14T23:59:59Z');
+            const count = (from: string, to: string): number => {
+                const ics = sampleSingleEventIcs.replace('20250610T080000Z', from).replace('20250610T100000Z', to);
+                return getAllIcalCalendarEvents(ics, 'home', start, end, true).length;
+            };
+            expect(count('20250613T140000Z', '20250615T170000Z')).to.equal(1);
+            expect(count('20250613T140000Z', '20250614T000000Z')).to.equal(0);
+            expect(count('20250614T000000Z', '20250614T000000Z')).to.equal(1);
+        });
+
         it('returns all events or filters by date range when checkDateRange is true', () => {
             const start = new Date('2025-06-09T00:00:00Z');
             const end = new Date('2025-06-12T23:59:59Z');

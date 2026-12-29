@@ -239,6 +239,17 @@ describe('calendarManager', () => {
             expect(days[0].isAllday()).to.equal(true);
         });
 
+        it('keeps today as a full day when an ongoing event ends beyond the window', () => {
+            CalendarEvent.daysPast = 0;
+            CalendarEvent.daysFuture = 0;
+            const event = new TestCalendarEvent(new Date('2025-06-10'), 'cal1', 'id1', 'Vacation', '', []);
+            for (const end of ['2025-06-11T17:00:00', '2025-06-12T00:00:00']) {
+                const days = event.calcDays({ start: dayjs('2025-06-09T14:00:00'), end: dayjs(end) });
+                expect(Object.keys(days)).to.deep.equal(['0']);
+                expect(days[0].isAllday()).to.equal(true);
+            }
+        });
+
         it('clips multi-day event to daysPast and daysFuture', () => {
             CalendarEvent.daysPast = 1;
             CalendarEvent.daysFuture = 2;

@@ -212,18 +212,7 @@ class CalendarEvent {
           }
         }
       } else if (firstDay >= -CalendarEvent.daysPast && firstDay <= CalendarEvent.daysFuture) {
-        days[firstDay] = new jsonEvent(
-          this,
-          timeObj.start.toDate(),
-          time != "00:00" ? time : void 0,
-          void 0,
-          realEndDate,
-          timeObj.summary
-        );
-        time = timeObj.end.format("HH:mm");
-        if (time != "23:59") {
-          days[firstDay].endTime = time;
-        }
+        days[firstDay] = new jsonEvent(this, timeObj.start.toDate(), time, time, realEndDate, timeObj.summary);
       }
       const days_string = JSON.stringify(days);
       if (days_string.length > 2) {
@@ -321,7 +310,9 @@ class CalendarManager {
     const startDate = CalendarEvent.todayMidnight.add(-CalendarEvent.daysPast, "d").toDate();
     const endDate = CalendarEvent.todayMidnight.add(CalendarEvent.daysFuture, "d").endOf("D").toDate();
     for (const c in this.calendars) {
-      adapter.log.debug(`fetching Calendar ${c}`);
+      adapter.log.debug(
+        `fetching Calendar ${c} for events from ${startDate.toISOString()} to ${endDate.toISOString()}`
+      );
       const error = await this.calendars[c].loadEvents(calEvents, startDate, endDate);
       if (error) {
         adapter.log.error(`could not fetch Calendar ${c}: ${error}`);

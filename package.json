@@ -31,7 +31,8 @@
         "googleapis": "^191.0.0",
         "ical.js": "^2.0.1",
         "regex-escape": "^4.0.0",
-        "tsdav": "^2.0.9"
+        "tsdav": "^2.5.3",
+        "undici": "^6.29.2"
     },
     "devDependencies": {
         "@alcalzone/release-script": "^5.2.1",
@@ -39,6 +40,7 @@
         "@alcalzone/release-script-plugin-license": "^5.2.2",
         "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
         "@iobroker/adapter-dev": "^1.5.0",
+        "@iobroker/dev-server": "^0.9.2",
         "@iobroker/eslint-config": "^2.2.0",
         "@iobroker/testing": "^6.3.4",
         "@tsconfig/node22": "^22.0.0",
@@ -72,6 +74,8 @@
         "test": "npm run test:ts && npm run test:package",
         "check": "tsc --noEmit",
         "lint": "eslint -c eslint.config.mjs .",
+        "lint:fix": "eslint -c eslint.config.mjs . --fix",
+        "format": "prettier --write \"src/**/*.ts\"",
         "translate": "translate-adapter",
         "release": "release-script"
     },

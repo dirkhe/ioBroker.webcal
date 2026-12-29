@@ -22,6 +22,7 @@ __export(calDav_exports, {
   initLib: () => initLib
 });
 module.exports = __toCommonJS(calDav_exports);
+var import_undici = require("undici");
 var import_tsdav = require("tsdav");
 var import_IcalCalendarEvent = require("./IcalCalendarEvent");
 let adapter;
@@ -32,7 +33,6 @@ function initLib(adapterInstance) {
 class DavCalCalendar {
   name;
   client;
-  ignoreSSL = false;
   calendar;
   constructor(calConfig) {
     this.name = calConfig.name;
@@ -59,8 +59,11 @@ class DavCalCalendar {
     if (!params.serverUrl.endsWith("/")) {
       params.serverUrl += "/";
     }
+    if (calConfig.ignoreSSL) {
+      params.fetch = import_undici.fetch;
+      params.fetchOptions = { dispatcher: new import_undici.Agent({ connect: { rejectUnauthorized: false } }) };
+    }
     this.client = new import_tsdav.DAVClient(params);
-    this.ignoreSSL = !!calConfig.ignoreSSL;
   }
   /**
    * load Calendars from Server
@@ -96,32 +99,17 @@ class DavCalCalendar {
     }
     return this.calendar;
   }
-  /**
-   * fetch Events form Calendar
-   *
-   * @param startDateISOString as date object
-   * @param endDateISOString as date object
-   * @returns Array of Calenderobjects
-   */
-  async getCalendarObjects(startDateISOString, endDateISOString) {
-    let storeDefaultIgnoreSSL = null;
-    if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != "0") {
-      storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-      process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-    }
-    const searchParams = {
-      calendar: await this.getCalendar()
+  async getCalendarObjects(start, end) {
+    const timeRange = {
+      start: new Date(start.getTime() - 1e3).toISOString(),
+      end: new Date(end.getTime() + 1e3).toISOString()
     };
-    if (startDateISOString) {
-      searchParams.timeRange = {
-        start: startDateISOString,
-        end: endDateISOString || startDateISOString
-      };
-    }
-    return this.client.fetchCalendarObjects(searchParams).finally(() => {
-      if (storeDefaultIgnoreSSL !== null) {
-        process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
-      }
+    adapter.log.debug(`CalDAV ${this.name} query from ${timeRange.start} to ${timeRange.end}`);
+    return this.client.fetchCalendarObjects({
+      calendar: await this.getCalendar(),
+      timeRange,
+      // The VEVENT query also matches resources with extensionless URLs.
+      urlFilter: () => true
     });
   }
   /**
@@ -133,18 +121,15 @@ class DavCalCalendar {
    * @returns null or errorstring
    */
   loadEvents(calEvents, startDate, endDate) {
-    return this.getCalendarObjects(startDate.toISOString(), endDate.toISOString()).then((calendarObjects) => {
+    return this.getCalendarObjects(startDate, endDate).then((calendarObjects) => {
       if (calendarObjects) {
         adapter.log.info(`found ${calendarObjects.length} calendar objects`);
         for (const calObj of calendarObjects) {
-          const ev = import_IcalCalendarEvent.IcalCalendarEvent.fromData(
-            calObj.data,
-            this.name,
-            startDate,
-            endDate
-          );
-          if (ev) {
-            calEvents.push(ev);
+          adapter.log.debug(`parse calendar data:
+${calObj.data}`);
+          const events = (0, import_IcalCalendarEvent.getAllIcalCalendarEvents)(calObj.data, this.name, startDate, endDate);
+          for (const event of events) {
+            calEvents.push(event);
           }
         }
       }
@@ -160,11 +145,6 @@ class DavCalCalendar {
    * @returns Server response, like {ok:boolen}
    */
   async addEvent(data) {
-    let storeDefaultIgnoreSSL = null;
-    if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != "0") {
-      storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-      process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-    }
     let result;
     try {
       const calendarEventData = import_IcalCalendarEvent.IcalCalendarEvent.createIcalEventString(data);
@@ -179,17 +159,9 @@ class DavCalCalendar {
         message: error
       };
     }
-    if (storeDefaultIgnoreSSL !== null) {
-      process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
-    }
     return result;
   }
   async updateEvent(data) {
-    let storeDefaultIgnoreSSL = null;
-    if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != "0") {
-      storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-      process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-    }
     let result;
     try {
       const calendarEventData = import_IcalCalendarEvent.IcalCalendarEvent.createIcalEventString(data);
@@ -206,9 +178,6 @@ class DavCalCalendar {
         message: error
       };
     }
-    if (storeDefaultIgnoreSSL !== null) {
-      process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
-    }
     return result;
   }
   /**
@@ -218,11 +187,6 @@ class DavCalCalendar {
    * @returns Server response, like {ok:boolen}
    */
   async deleteEvent(id) {
-    let storeDefaultIgnoreSSL = null;
-    if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != "0") {
-      storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-      process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-    }
     let result;
     try {
       result = await this.client.deleteCalendarObject({
@@ -236,9 +200,6 @@ class DavCalCalendar {
         ok: false,
         message: error
       };
-    }
-    if (storeDefaultIgnoreSSL !== null) {
-      process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
     }
     return result;
   }

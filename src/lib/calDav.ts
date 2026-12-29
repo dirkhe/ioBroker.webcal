@@ -1,7 +1,7 @@
 import { Agent, fetch } from 'undici';
 import type { AdapterInstance } from '@iobroker/adapter-core';
 import { DAVClient, type DAVAccount, type DAVCalendar, type DAVCalendarObject, type DAVCredentials } from 'tsdav';
-import { IcalCalendarEvent, initLib as IcalInit } from './IcalCalendarEvent';
+import { getAllIcalCalendarEvents, IcalCalendarEvent, initLib as IcalInit } from './IcalCalendarEvent';
 
 let adapter: AdapterInstance;
 
@@ -97,27 +97,20 @@ export class DavCalCalendar implements webcal.ICalendarBase {
         return this.calendar;
     }
 
-    /**
-     * fetch Events form Calendar
-     *
-     * @param startDateISOString as date object
-     * @param endDateISOString as date object
-     * @returns Array of Calenderobjects
-     */
-    private async getCalendarObjects(
-        startDateISOString?: string,
-        endDateISOString?: string,
-    ): Promise<DAVCalendarObject[]> {
-        const searchParams: any = {
-            calendar: await this.getCalendar(),
+    private async getCalendarObjects(start: Date, end: Date): Promise<DAVCalendarObject[]> {
+        // CalDAV uses whole seconds. Include events ending exactly at the lower bound
+        // and the final second of the requested day, even with strict server comparisons.
+        const timeRange = {
+            start: new Date(start.getTime() - 1000).toISOString(),
+            end: new Date(end.getTime() + 1000).toISOString(),
         };
-        if (startDateISOString) {
-            searchParams.timeRange = {
-                start: startDateISOString,
-                end: endDateISOString || startDateISOString,
-            };
-        }
-        return this.client.fetchCalendarObjects(searchParams);
+        adapter.log.debug(`CalDAV ${this.name} query from ${timeRange.start} to ${timeRange.end}`);
+        return this.client.fetchCalendarObjects({
+            calendar: await this.getCalendar(),
+            timeRange,
+            // The VEVENT query also matches resources with extensionless URLs.
+            urlFilter: () => true,
+        });
     }
 
     /**
@@ -129,28 +122,15 @@ export class DavCalCalendar implements webcal.ICalendarBase {
      * @returns null or errorstring
      */
     loadEvents(calEvents: webcal.ICalendarEventBase[], startDate: Date, endDate: Date): Promise<null | string> {
-        return this.getCalendarObjects(startDate.toISOString(), endDate.toISOString())
+        return this.getCalendarObjects(startDate, endDate)
             .then(calendarObjects => {
                 if (calendarObjects) {
                     adapter.log.info(`found ${calendarObjects.length} calendar objects`);
-                    /* test for now update ...
-										const calEvent = new CalendarEvent(calendarObjects[0].data);
-										calEvent.startDate = dayjs().add(1, "minute");
-										calEvent.endDate = dayjs().add(2, "minute");
-										for (let evID in this.events) {
-											this.events[evID].addCalendarEvent(calEvent, calEvent.getDays(startDate));
-											break;
-										}
-					*/
                     for (const calObj of calendarObjects) {
-                        const ev: IcalCalendarEvent | null = IcalCalendarEvent.fromData(
-                            calObj.data,
-                            this.name,
-                            startDate,
-                            endDate,
-                        );
-                        if (ev) {
-                            calEvents.push(ev);
+                        adapter.log.debug(`parse calendar data:\n${calObj.data}`);
+                        const events = getAllIcalCalendarEvents(calObj.data, this.name, startDate, endDate);
+                        for (const event of events) {
+                            calEvents.push(event);
                         }
                     }
                 }

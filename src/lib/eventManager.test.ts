@@ -53,6 +53,12 @@ describe('eventManager', () => {
 
         const mocks = utils.unit.createMocks({ name: 'webcal' });
         mockAdapter = mocks.adapter;
+        mockAdapter.setTimeout = sinon
+            .stub()
+            .callsFake((fn: (...args: unknown[]) => void, ms: number, ...args: unknown[]) =>
+                setTimeout(fn, ms, ...args),
+            ) as any;
+        mockAdapter.clearTimeout = sinon.stub().callsFake((id: any) => clearTimeout(id)) as any;
         database = mocks.database;
         eventManager = new EventManager(mockAdapter as unknown as AdapterInstance, defaultI18n);
     });
@@ -226,8 +232,6 @@ describe('eventManager', () => {
                 'webcal.0.events.KeepMe.0': { val: '' },
                 'webcal.0.events.KeepMe.5': { val: '' },
             });
-            mockAdapter.setTimeout = sinon.stub().callsFake((fn: () => void, ms: number) => setTimeout(fn, ms)) as any;
-            mockAdapter.clearTimeout = sinon.stub().callsFake((id: any) => clearTimeout(id)) as any;
 
             eventManager.init({
                 daysEventFuture: 1,

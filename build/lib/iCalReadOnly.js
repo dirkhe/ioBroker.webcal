@@ -32,6 +32,7 @@ __export(iCalReadOnly_exports, {
   initLib: () => initLib
 });
 module.exports = __toCommonJS(iCalReadOnly_exports);
+var import_node_https = require("node:https");
 var import_axios = __toESM(require("axios"));
 var import_IcalCalendarEvent = require("./IcalCalendarEvent");
 function initLib(adapterInstance) {
@@ -40,15 +41,16 @@ function initLib(adapterInstance) {
 class ICalReadOnlyClient {
   name;
   axiosOptions;
-  ignoreSSL = false;
   constructor(calConfig) {
     this.name = calConfig.name;
-    this.ignoreSSL = !!calConfig.ignoreSSL;
     this.axiosOptions = {
       method: "get",
       responseType: "text",
       url: calConfig.serverUrl
     };
+    if (calConfig.ignoreSSL) {
+      this.axiosOptions.httpsAgent = new import_node_https.Agent({ rejectUnauthorized: false });
+    }
     if (calConfig.username) {
       this.axiosOptions.auth = {
         username: calConfig.username,
@@ -65,11 +67,6 @@ class ICalReadOnlyClient {
    * @returns null or errorstring
    */
   loadEvents(calEvents, startDate, endDate) {
-    let storeDefaultIgnoreSSL = null;
-    if (this.ignoreSSL && process.env.NODE_TLS_REJECT_UNAUTHORIZED != "0") {
-      storeDefaultIgnoreSSL = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-      process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-    }
     return (0, import_axios.default)(this.axiosOptions).then((response) => {
       if (response.data) {
         const allEvents = (0, import_IcalCalendarEvent.getAllIcalCalendarEvents)(response.data, this.name, startDate, endDate, true);
@@ -88,10 +85,6 @@ class ICalReadOnlyClient {
       return `Error reading from URL "${this.axiosOptions.url}": ${error.message}`;
     }).catch((reason) => {
       return reason.message;
-    }).finally(() => {
-      if (storeDefaultIgnoreSSL !== null) {
-        process.env.NODE_TLS_REJECT_UNAUTHORIZED = storeDefaultIgnoreSSL;
-      }
     });
   }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

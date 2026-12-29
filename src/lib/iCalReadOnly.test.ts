@@ -25,7 +25,6 @@ describe('iCalReadOnly', () => {
     let axiosStub: sinon.SinonStub;
     let ICalReadOnlyClient: typeof ICalReadOnlyClientType;
     let initLib: typeof iCalROInitLibType;
-    let origRejectUnauthorized: string | undefined;
 
     const baseConfig: webcal.IConfigCalendar = {
         inactive: false,
@@ -41,7 +40,6 @@ describe('iCalReadOnly', () => {
     };
 
     beforeEach(() => {
-        origRejectUnauthorized = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
         axiosStub = sinon.stub();
         const mod = proxyquire('./iCalReadOnly', {
             axios: axiosStub,
@@ -51,14 +49,6 @@ describe('iCalReadOnly', () => {
 
         const mocks = utils.unit.createMocks({ name: 'webcal' });
         initLib(mocks.adapter as unknown as AdapterInstance);
-    });
-
-    afterEach(() => {
-        if (origRejectUnauthorized === undefined) {
-            delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-        } else {
-            process.env.NODE_TLS_REJECT_UNAUTHORIZED = origRejectUnauthorized;
-        }
     });
 
     it('loads and parses events via axios and returns null on success', async () => {
@@ -113,20 +103,12 @@ describe('iCalReadOnly', () => {
         );
     });
 
-    it('scopes ignoreSSL to this calendar without changing global TLS settings', async () => {
-        process.env.NODE_TLS_REJECT_UNAUTHORIZED = '1';
-        let envInsideCall: string | undefined;
-        axiosStub.callsFake(() => {
-            envInsideCall = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-            return Promise.resolve({ data: sampleIcs });
-        });
-
+    it('disables certificate verification on the HTTPS agent when ignoreSSL is enabled', async () => {
+        axiosStub.resolves({ data: sampleIcs });
         const client = new ICalReadOnlyClient({ ...baseConfig, ignoreSSL: true });
         await client.loadEvents([], new Date('2025-06-09T00:00:00Z'), new Date('2025-06-12T00:00:00Z'));
 
         expect(axiosStub.firstCall.args[0].httpsAgent.options.rejectUnauthorized).to.equal(false);
-        expect(envInsideCall).to.equal('1');
-        expect(process.env.NODE_TLS_REJECT_UNAUTHORIZED).to.equal('1');
     });
 
     it('rejects write operations because calendar is readonly', async () => {

@@ -127,6 +127,7 @@ sendTo("webcal.0", "updateEvents", {
     calendar: "smarthome",
     events: [
       {
+        id: "a60327f1-905d-405d-91f6-21d3047da3f3",
         summary: "test2",
         description: "test add Event",
         location: "ort",

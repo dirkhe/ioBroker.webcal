@@ -203,6 +203,7 @@ This project uses the following components:
   * ()
 -->
 ### **WORK IN PROGRESS**
+* (dirkhe) adaptres reponsive design #88
 * (dirkhe) replace ignoreSSL logik
 * (dirkhe) add startLocale,endLocale and dateEnd to JSON data #134
 - (ioBroker-Bot) Adapter requires js-controller >= 6.0.11 now.

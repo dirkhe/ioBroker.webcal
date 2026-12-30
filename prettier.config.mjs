@@ -1,5 +1,5 @@
 // iobroker prettier configuration file
-import prettierConfig from "@iobroker/eslint-config/prettier.config.mjs";
+import prettierConfig from "./tools/lint/prettier.mjs";
 
 export default {
   ...prettierConfig,

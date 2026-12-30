@@ -202,6 +202,7 @@ This project uses the following components:
 -->
 ### **WORK IN PROGRESS**
 * (dirkhe) extend handling of dateparsing on addEvent
+* (dirkhe) update typescript to 7.1.2
 
 ### 1.6.0 (2026-12-29)
 * (dirkhe) Deprecate the Google Calendar API integration and warn users before its removal in an upcoming release. See the [migration guide](doc/google.md#migrate-to-ical-download).

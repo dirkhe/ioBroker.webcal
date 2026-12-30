@@ -31,6 +31,43 @@ For read-only access, switch to [iCal Download](doc/google.md#migrate-to-ical-do
 **Download iCal**
   you can download an ical calendar for calendar, which not support dav. But this is than readonly, means no Calendar items could be added
   
+### Reminders
+
+In the **Events** table, enter a comma-separated list in **Reminders**, for example `1d 18:00,10m,0m,+15m,0d 08:00,CAL`. Leave the field empty to disable reminders for this event.
+
+| Rule | When it fires for a 06:00 appointment |
+| --- | --- |
+| `1d 18:00` | 18:00 on the previous day |
+| `10m` | 05:50 |
+| `0m` | 06:00 |
+| `+15m` | 06:15 |
+| `0d 08:00` | 08:00 on the same day, even if the appointment has ended |
+| `+1w 09:00` | 09:00 one week later |
+| `CAL` | At the alarm times supplied by the calendar |
+
+Use whole numbers with `m` (minutes), `h` (hours), `d` (days) or `w` (weeks). An unsigned offset counts back from the start. A leading `+` counts forward. Days and weeks accept an optional local clock time in `HH:mm` format. Each occurrence of a recurring event has its own reminders. Multi-day appointments use their original start day.
+
+`CAL` reads iCalendar `VALARM` triggers (absolute or relative to the start or end) and explicit Google event reminder overrides. Webcal only updates the data point. Your automation decides what to do. Manual reminders also work with read-only calendars. When multiple rules match the same occurrence at the same instant, the manual rule takes precedence.
+
+Webcal keeps the configured calendar range. Allow enough future days for advance reminders and enough past days for reminders after an event. Webcal uses the larger of the event and JSON ranges in each direction and logs a warning if a manual offset exceeds it. Only available appointments can trigger reminders.
+
+#### Reminder data point
+
+`events.<event>.reminder` contains a JSON string. Each active reminder appears in `now` for 30 seconds with the same fields as an entry in `data`, plus `reminder` identifying the rule. Simultaneous reminders appear together. The `next` array lists distinct upcoming times in ascending UTC order. Empty arrays are omitted. With no active or upcoming reminders the value is `{}`.
+
+For example, before the next reminder the value could be `{"next":["2027-01-02T04:50:00.000Z"]}`. This ioBroker JavaScript example logs the first active reminder.
+
+```js
+on({ id: 'webcal.0.events.Restabfall.reminder', change: 'ne' }, ({ state }) => {
+    const events = JSON.parse(state.val || '{}').now;
+    if (events) {
+        log(events[0].summary);
+    }
+});
+```
+
+If several reminders are active at once, loop over `events` to handle them all. A change to `next` during the 30-second window can trigger the example again.
+
 ### Datapoints
 **add new Event**
 
@@ -201,6 +238,7 @@ This project uses the following components:
   * ()
 -->
 ### **WORK IN PROGRESS**
+* (dirkhe) Add [per-event reminders](#reminders) with manual schedules and calendar alarms (#130)
 * (dirkhe) extend handling of dateparsing on addEvent
 * (dirkhe) update typescript to 7.1.2
 

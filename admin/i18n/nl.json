@@ -1,4 +1,6 @@
 {
+    "remindersHelp": "Scheid herinneringen met komma’s. 10m betekent 10 minuten vooraf, +2h twee uur erna, 1d 18:00 de dag ervoor om 18:00 en 0d 08:00 op de dag zelf om 08:00. CAL neemt herinneringen uit de agenda over. Laat het veld leeg om herinneringen uit te schakelen.",
+    "Reminders": "Herinneringen",
     "%d days ago": "%d dagen geleden",
     "Calendar URL": "Agenda-URL",
     "Calendar list": "Kalender lijst",

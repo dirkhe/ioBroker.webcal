@@ -15,6 +15,7 @@ let i18n: Record<string, string> = {};
 export interface ICalendarTimeRangObj {
     startDate: Date;
     endDate: Date;
+    alarms?: number[];
     summary?: string;
     description?: string;
 }
@@ -155,7 +156,17 @@ export abstract class CalendarEvent implements webcal.ICalendarEventBase {
                         };
                         const days: Record<number, jsonEvent> = this.calcDays(evTimeObj);
                         for (let e = 0; e < targetEvents.length; e++) {
-                            targetEvents[e].addCalendarEvent(days);
+                            const target = targetEvents[e];
+                            target.addCalendarEvent(days);
+                            if (target.reminders) {
+                                // Only the original start day represents an occurrence, not each continuation day.
+                                const firstDay = evTimeObj.start
+                                    .startOf('day')
+                                    .diff(CalendarEvent.todayMidnight, 'day');
+                                if (days[firstDay]) {
+                                    target.reminders.add(days[firstDay], timeObj.alarms);
+                                }
+                            }
                         }
                     }
                     timeObj = this.getNextTimeObj(false);

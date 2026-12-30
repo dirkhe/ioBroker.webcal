@@ -6,6 +6,7 @@ declare global {
         interface IConfigEvent {
             name: string;
             regEx?: string;
+            reminders?: string;
             defaultCalendar?: string;
             calendars?: Array<string>;
             useIQontrol?: boolean;

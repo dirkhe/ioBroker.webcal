@@ -1,4 +1,6 @@
 {
+    "remindersHelp": "Separa los recordatorios con comas. 10m indica 10 minutos antes, +2h dos horas después, 1d 18:00 a las 18:00 del día anterior y 0d 08:00 a las 08:00 del día del evento. CAL incluye los recordatorios del calendario. Deja el campo vacío para desactivarlos.",
+    "Reminders": "Recordatorios",
     "%d days ago": "Hace %d días",
     "Calendar URL": "URL del calendario",
     "Calendar list": "Lista de calendario",

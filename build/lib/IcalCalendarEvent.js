@@ -158,6 +158,7 @@ ${optimizedData}`);
     return null;
   }
   nextOccurrence(isFirstCall) {
+    var _a, _b;
     let start;
     let end;
     let itemSummary;
@@ -165,6 +166,7 @@ ${optimizedData}`);
     if (!this.icalEvent) {
       return null;
     }
+    let item = this.icalEvent;
     if (this.recurIterator) {
       if (isFirstCall) {
         this.recurIterator = this.icalEvent.iterator();
@@ -180,6 +182,7 @@ ${optimizedData}`);
           start = details.startDate;
           end = details.endDate;
           if (details.item) {
+            item = details.item;
             itemSummary = details.item.summary || "";
             itemDescription = details.item.description || "";
           } else {
@@ -215,6 +218,20 @@ ${optimizedData}`);
       endDate: end.toJSDate()
       //.local();
     };
+    for (const alarm of item.component.getAllSubcomponents("valarm")) {
+      try {
+        const trigger = alarm.getFirstProperty("trigger");
+        const value = trigger == null ? void 0 : trigger.getFirstValue();
+        if (value instanceof import_ical.default.Duration) {
+          const base = (trigger == null ? void 0 : trigger.getParameter("related")) === "END" ? timeObj.endDate : timeObj.startDate;
+          ((_a = timeObj.alarms) != null ? _a : timeObj.alarms = []).push(base.getTime() + value.toSeconds() * 1e3);
+        } else if (value instanceof import_ical.default.Time) {
+          ((_b = timeObj.alarms) != null ? _b : timeObj.alarms = []).push(value.toJSDate().getTime());
+        }
+      } catch (error) {
+        adapter.log.warn(`Ignoring invalid calendar reminder: ${String(error)}`);
+      }
+    }
     if (itemSummary !== void 0) {
       timeObj.summary = itemSummary;
     }

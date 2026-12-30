@@ -1,4 +1,6 @@
 {
+    "remindersHelp": "Separate reminders with commas. 10m means 10 minutes before, +2h two hours after, 1d 18:00 at 18:00 the previous day and 0d 08:00 at 08:00 on the event day. CAL includes calendar reminders. Leave blank to disable reminders.",
+    "Reminders": "Reminders",
     "%d days ago": "%d days ago",
     "Calendar URL": "Calendar URL",
     "Calendar list": "Calendar list",

@@ -3,10 +3,37 @@ import dayjs from 'dayjs';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import RegExpEscape from 'regex-escape';
+import { ReminderSchedule } from './reminder';
 import type { jsonEvent } from './calendarManager';
 
 let adapter: AdapterInstance;
 let i18n: Record<string, string> = {};
+
+function serializeEvent(
+    event: jsonEvent,
+    dInt = dayjs(event.date).startOf('day').diff(dayjs().startOf('day'), 'day'),
+): object {
+    const d = String(dInt);
+    const dateText =
+        dInt < -1
+            ? i18n.xDaysAgo.replace('%d', Math.abs(dInt).toString())
+            : dInt == -1
+              ? (i18n.Yesterday ?? i18n.yesterday)
+              : dInt == 0
+                ? i18n.today
+                : dInt == 1
+                  ? i18n.Tomorrow
+                  : dInt > 1
+                    ? i18n.inXDays.replace('%d', d)
+                    : '';
+    return {
+        ...event,
+        timeText: event.toString(),
+        dateText,
+        startLocale: event.getStartLocale(i18n._locale),
+        endLocale: event.getEndLocale(i18n._locale),
+    };
+}
 
 export class Event {
     static namespace = 'events.';
@@ -18,6 +45,7 @@ export class Event {
     calendars?: Array<string>;
     defaultCalendar?: string;
     useIQontrol: boolean;
+    readonly reminders?: ReminderSchedule;
     stateValues: Record<number, Array<jsonEvent>> = {};
     nowFlag: {
         times: Array<webcal.IEventTimeRangObj>;
@@ -28,6 +56,14 @@ export class Event {
     constructor(config: webcal.IConfigEvent) {
         this.name = config.name;
         this.id = this.name.replace(/[^a-z0-9_-]/gi, '');
+        if (config.reminders?.trim()) {
+            this.reminders = new ReminderSchedule(
+                adapter,
+                `${Event.namespace}${this.id}.reminder`,
+                config.reminders,
+                serializeEvent,
+            );
+        }
         this.regEx = new RegExp(config.regEx || RegExpEscape(config.name), 'i');
         if (config.calendars) {
             this.calendars = [];
@@ -122,7 +158,8 @@ export class Event {
         }
     }
 
-    reset(): void {
+    reset(refresh = false): void {
+        this.reminders?.reset(refresh);
         this.stateValues = {};
         if (this.nowFlag && this.nowFlag.timerID) {
             adapter.clearTimeout(this.nowFlag.timerID);
@@ -147,28 +184,9 @@ export class Event {
         const now = new Date();
         for (const d in this.stateValues) {
             const dInt = parseInt(d, 10);
-            const dateText =
-                dInt < -1
-                    ? i18n.xDaysAgo.replace('%d', Math.abs(dInt).toString())
-                    : dInt == -1
-                      ? i18n.yesterday
-                      : dInt == 0
-                        ? i18n.today
-                        : dInt == 1
-                          ? i18n.Tomorrow
-                          : dInt > 1
-                            ? i18n.inXDays.replace('%d', d)
-                            : '';
             const times = this.stateValues[d];
-            for (let i = 0; i < times.length; i++) {
-                const time = {
-                    ...times[i],
-                    timeText: times[i].toString(),
-                    dateText,
-                    startLocale: times[i].getStartLocale(i18n._locale),
-                    endLocale: times[i].getEndLocale(i18n._locale),
-                };
-                jsonData.push(time);
+            for (const time of times) {
+                jsonData.push(serializeEvent(time, dInt));
                 if (time.date > now && time.date < next) {
                     next = time.date;
                 }
@@ -180,6 +198,7 @@ export class Event {
             next.getFullYear() < 9999 ? next.toISOString() : '',
             true,
         );
+        this.reminders?.sync();
         this.updateNowFlag();
     }
 
@@ -279,17 +298,21 @@ export class EventManager {
             eventFlags[d] = `${i18n.today} + ${d} ${d == 1 ? i18n.day : i18n.days}`;
         }
 
+        const flagsFor = (id: string): Record<string, string> =>
+            this.events[id].reminders ? { ...eventFlags, reminder: 'Reminders' } : eventFlags;
+
         adapter.getChannelsOf('events', async (_err, eventObjs) => {
             if (eventObjs) {
                 for (let e = 0; e < eventObjs?.length; e++) {
                     const eventObj = eventObjs[e];
                     const evID: string = eventObj._id.split('.').pop() || '';
                     if (this.events[evID]) {
+                        const flags = flagsFor(evID);
                         delete allEventIDs[evID];
                         void adapter.getStatesAsync(`${eventObj._id}.*`).then(states => {
                             if (states) {
                                 for (const stateId in states) {
-                                    if (!eventFlags[stateId.split('.').pop() || '']) {
+                                    if (!flags[stateId.split('.').pop() || '']) {
                                         adapter.log.info(`delete flag ${stateId}`);
                                         //this.delForeignObjectAsync(stateId);
                                         void adapter.delObjectAsync(stateId);
@@ -297,8 +320,8 @@ export class EventManager {
                                 }
                             }
                         });
-                        for (const id in eventFlags) {
-                            this.addEventFlagObject(`${eventObj._id}.${id}`, eventFlags[id]);
+                        for (const id in flags) {
+                            this.addEventFlagObject(`${eventObj._id}.${id}`, flags[id]);
                         }
                     } else {
                         adapter.log.info(`delete event state ${eventObj._id}`);
@@ -318,8 +341,9 @@ export class EventManager {
                     },
                 });
                 // Event-Flags anlegen
-                for (const id in eventFlags) {
-                    this.addEventFlagObject(`events.${evID}.${id}`, eventFlags[id]);
+                const flags = flagsFor(evID);
+                for (const id in flags) {
+                    this.addEventFlagObject(`events.${evID}.${id}`, flags[id]);
                 }
             }
         });
@@ -356,6 +380,10 @@ export class EventManager {
                     },
                 };
             }
+        } else if (id.endsWith('.reminder')) {
+            obj.common.role = 'json';
+            obj.common.desc = 'Active and upcoming reminders';
+            obj.common.def = '{}';
         } else if (id.endsWith('data')) {
             obj.common.desc = 'data as JSON';
             obj.common.role = 'json';
@@ -403,9 +431,9 @@ export class EventManager {
         }
     }
 
-    resetAll(): void {
+    resetAll(refresh = false): void {
         for (const evID in this.events) {
-            this.events[evID].reset();
+            this.events[evID].reset(refresh);
         }
     }
 }

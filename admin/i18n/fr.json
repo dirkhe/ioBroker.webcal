@@ -1,4 +1,6 @@
 {
+    "remindersHelp": "Séparez les rappels par des virgules. 10m signifie 10 minutes avant, +2h deux heures après, 1d 18:00 la veille à 18 h et 0d 08:00 le jour de l’événement à 8 h. CAL inclut les rappels du calendrier. Laissez le champ vide pour désactiver les rappels.",
+    "Reminders": "Rappels",
     "%d days ago": "il y a %d jours",
     "Calendar URL": "URL du calendrier",
     "Calendar list": "Liste des calendriers",

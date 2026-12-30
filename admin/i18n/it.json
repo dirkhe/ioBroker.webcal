@@ -1,4 +1,6 @@
 {
+    "remindersHelp": "Separa i promemoria con virgole. 10m indica 10 minuti prima, +2h due ore dopo, 1d 18:00 alle 18 del giorno prima e 0d 08:00 alle 8 del giorno dell’evento. CAL include i promemoria del calendario. Lascia vuoto per disattivarli.",
+    "Reminders": "Promemoria",
     "%d days ago": "%d giorni fa",
     "Calendar URL": "URL del calendario",
     "Calendar list": "Elenco calendario",

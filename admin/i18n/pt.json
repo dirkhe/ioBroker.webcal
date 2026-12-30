@@ -1,4 +1,6 @@
 {
+    "remindersHelp": "Separe os lembretes com vírgulas. 10m indica 10 minutos antes, +2h duas horas depois, 1d 18:00 às 18:00 do dia anterior e 0d 08:00 às 08:00 do dia do evento. CAL inclui os lembretes do calendário. Deixe em branco para desativá-los.",
+    "Reminders": "Lembretes",
     "%d days ago": "%d dias atrás",
     "Calendar URL": "URL do calendário",
     "Calendar list": "lista de calendário",

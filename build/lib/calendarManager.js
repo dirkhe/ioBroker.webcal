@@ -157,7 +157,14 @@ class CalendarEvent {
             };
             const days = this.calcDays(evTimeObj);
             for (let e = 0; e < targetEvents.length; e++) {
-              targetEvents[e].addCalendarEvent(days);
+              const target = targetEvents[e];
+              target.addCalendarEvent(days);
+              if (target.reminders) {
+                const firstDay = evTimeObj.start.startOf("day").diff(CalendarEvent.todayMidnight, "day");
+                if (days[firstDay]) {
+                  target.reminders.add(days[firstDay], timeObj.alarms);
+                }
+              }
             }
           }
           timeObj = this.getNextTimeObj(false);

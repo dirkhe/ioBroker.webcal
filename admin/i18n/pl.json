@@ -1,4 +1,6 @@
 {
+    "remindersHelp": "Oddziel przypomnienia przecinkami. 10m oznacza 10 minut wcześniej, +2h dwie godziny później, 1d 18:00 poprzedniego dnia o 18:00, a 0d 08:00 w dniu wydarzenia o 08:00. CAL uwzględnia przypomnienia z kalendarza. Pozostaw puste pole, aby wyłączyć przypomnienia.",
+    "Reminders": "Przypomnienia",
     "%d days ago": "%d dni temu",
     "Calendar URL": "URL kalendarza",
     "Calendar list": "Lista kalendarzy",

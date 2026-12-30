@@ -101,6 +101,7 @@ describe('google', () => {
                 {
                     id: 'g-2',
                     summary: 'Call',
+                    reminders: { overrides: [{ method: 'popup', minutes: 15 }] },
                     start: { dateTime: '2025-06-10T14:00:00Z' },
                     end: { dateTime: '2025-06-10T15:00:00Z' },
                 },
@@ -109,6 +110,7 @@ describe('google', () => {
             );
 
             const t2 = timed.getNextTimeObj(true);
+            expect(t2!.alarms).to.deep.equal([Date.parse('2025-06-10T13:45:00Z')]);
             expect(t2!.startDate.toISOString()).to.equal('2025-06-10T14:00:00.000Z');
             expect(t2!.endDate.toISOString()).to.equal('2025-06-10T15:00:00.000Z');
         });

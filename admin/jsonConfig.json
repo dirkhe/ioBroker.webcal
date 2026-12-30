@@ -90,6 +90,8 @@
                 "events": {
                     "type": "table",
                     "label": "Eventlist",
+                    "help": "remindersHelp",
+                    "helpLink": "https://github.com/dirkhe/ioBroker.webcal/blob/master/README.md#reminders",
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
@@ -100,7 +102,7 @@
                             "type": "text",
                             "attr": "name",
                             "title": "name of event",
-                            "width": "20%",
+                            "width": "16%",
                             "filter": false,
                             "sort": false,
                             "default": ""
@@ -109,7 +111,17 @@
                             "type": "text",
                             "attr": "regEx",
                             "title": "regex search string - will be apply as //i",
-                            "width": "20%",
+                            "width": "16%",
+                            "filter": false,
+                            "sort": false,
+                            "default": ""
+                        },
+                        {
+                            "type": "text",
+                            "attr": "reminders",
+                            "title": "Reminders",
+                            "placeholder": "1d 18:00, 10m, CAL",
+                            "width": "18%",
                             "filter": false,
                             "sort": false,
                             "default": ""
@@ -119,7 +131,7 @@
                             "attr": "calendars",
                             "command": "getCalendars",
                             "title": "use only calendars",
-                            "width": "20%",
+                            "width": "16%",
                             "filter": false,
                             "sort": false,
                             "multiple": true,
@@ -130,7 +142,7 @@
                             "attr": "defaultCalendar",
                             "command": "getCalendars",
                             "title": "use default calendar on addEvent",
-                            "width": "20%",
+                            "width": "16%",
                             "filter": false,
                             "sort": false,
                             "default": ""

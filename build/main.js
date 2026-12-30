@@ -65,6 +65,7 @@ const i18n = {
 class Webcal extends utils.Adapter {
   eventManager;
   calendarManager;
+  fetchGeneration = 0;
   updateCalenderIntervall = void 0;
   actionEvents = [];
   // we save this for internal housekeeping to fullfill PR addintg to iobroker repository
@@ -117,8 +118,12 @@ class Webcal extends utils.Adapter {
    * get data from all calendars and update Eventstates
    */
   async fetchCalendars() {
-    this.eventManager.resetAll();
+    const generation = ++this.fetchGeneration;
     await this.calendarManager.fetchCalendars().then((calEvents) => {
+      if (generation !== this.fetchGeneration) {
+        return;
+      }
+      this.eventManager.resetAll(true);
       for (let i = 0; i < calEvents.length; i++) {
         calEvents[i].searchForEvents(this.eventManager.events);
       }
@@ -242,6 +247,7 @@ ${error}`);
       if (this.updateCalenderIntervall) {
         this.clearInterval(this.updateCalenderIntervall);
       }
+      this.fetchGeneration++;
       this.eventManager.resetAll();
       if (this.eventManager.iQontrolTimerID) {
         this.clearTimeout(this.eventManager.iQontrolTimerID);

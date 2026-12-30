@@ -1,4 +1,6 @@
 {
+    "remindersHelp": "Erinnerungen mit Kommas trennen. 10m bedeutet 10 Minuten vorher, +2h zwei Stunden danach, 1d 18:00 am Vortag um 18 Uhr und 0d 08:00 am Termintag um 8 Uhr. CAL übernimmt Erinnerungen aus dem Kalender. Leer lassen, um Erinnerungen zu deaktivieren.",
+    "Reminders": "Erinnerungen",
     "%d days ago": "vor %d Tagen",
     "Calendar URL": "Kalender-URL",
     "Calendar list": "Kalenderliste",

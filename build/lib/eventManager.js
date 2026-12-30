@@ -34,8 +34,21 @@ __export(eventManager_exports, {
 module.exports = __toCommonJS(eventManager_exports);
 var import_dayjs = __toESM(require("dayjs"));
 var import_regex_escape = __toESM(require("regex-escape"));
+var import_reminder = require("./reminder");
 let adapter;
 let i18n = {};
+function serializeEvent(event, dInt = (0, import_dayjs.default)(event.date).startOf("day").diff((0, import_dayjs.default)().startOf("day"), "day")) {
+  var _a;
+  const d = String(dInt);
+  const dateText = dInt < -1 ? i18n.xDaysAgo.replace("%d", Math.abs(dInt).toString()) : dInt == -1 ? (_a = i18n.Yesterday) != null ? _a : i18n.yesterday : dInt == 0 ? i18n.today : dInt == 1 ? i18n.Tomorrow : dInt > 1 ? i18n.inXDays.replace("%d", d) : "";
+  return {
+    ...event,
+    timeText: event.toString(),
+    dateText,
+    startLocale: event.getStartLocale(i18n._locale),
+    endLocale: event.getEndLocale(i18n._locale)
+  };
+}
 class Event {
   static namespace = "events.";
   static daysFuture = 3;
@@ -46,12 +59,21 @@ class Event {
   calendars;
   defaultCalendar;
   useIQontrol;
+  reminders;
   stateValues = {};
   nowFlag = null;
   constructor(config) {
-    var _a;
+    var _a, _b;
     this.name = config.name;
     this.id = this.name.replace(/[^a-z0-9_-]/gi, "");
+    if ((_a = config.reminders) == null ? void 0 : _a.trim()) {
+      this.reminders = new import_reminder.ReminderSchedule(
+        adapter,
+        `${Event.namespace}${this.id}.reminder`,
+        config.reminders,
+        serializeEvent
+      );
+    }
     this.regEx = new RegExp(config.regEx || (0, import_regex_escape.default)(config.name), "i");
     if (config.calendars) {
       this.calendars = [];
@@ -60,7 +82,7 @@ class Event {
           this.calendars.push(calObj);
         }
       }
-      if (!((_a = this.calendars) == null ? void 0 : _a.length)) {
+      if (!((_b = this.calendars) == null ? void 0 : _b.length)) {
         this.calendars = void 0;
       }
     }
@@ -134,7 +156,9 @@ class Event {
       }
     }
   }
-  reset() {
+  reset(refresh = false) {
+    var _a;
+    (_a = this.reminders) == null ? void 0 : _a.reset(refresh);
     this.stateValues = {};
     if (this.nowFlag && this.nowFlag.timerID) {
       adapter.clearTimeout(this.nowFlag.timerID);
@@ -142,6 +166,7 @@ class Event {
     this.nowFlag = null;
   }
   syncFlags() {
+    var _a;
     void adapter.getStatesAsync(`${Event.namespace + this.id}.*`).then((states) => {
       if (states) {
         for (const stateId in states) {
@@ -157,17 +182,9 @@ class Event {
     const now = /* @__PURE__ */ new Date();
     for (const d in this.stateValues) {
       const dInt = parseInt(d, 10);
-      const dateText = dInt < -1 ? i18n.xDaysAgo.replace("%d", Math.abs(dInt).toString()) : dInt == -1 ? i18n.yesterday : dInt == 0 ? i18n.today : dInt == 1 ? i18n.Tomorrow : dInt > 1 ? i18n.inXDays.replace("%d", d) : "";
       const times = this.stateValues[d];
-      for (let i = 0; i < times.length; i++) {
-        const time = {
-          ...times[i],
-          timeText: times[i].toString(),
-          dateText,
-          startLocale: times[i].getStartLocale(i18n._locale),
-          endLocale: times[i].getEndLocale(i18n._locale)
-        };
-        jsonData.push(time);
+      for (const time of times) {
+        jsonData.push(serializeEvent(time, dInt));
         if (time.date > now && time.date < next) {
           next = time.date;
         }
@@ -179,6 +196,7 @@ class Event {
       next.getFullYear() < 9999 ? next.toISOString() : "",
       true
     );
+    (_a = this.reminders) == null ? void 0 : _a.sync();
     this.updateNowFlag();
   }
   updateNowFlag() {
@@ -264,25 +282,27 @@ class EventManager {
     for (let d = 1; d <= Event.daysFuture; d++) {
       eventFlags[d] = `${i18n.today} + ${d} ${d == 1 ? i18n.day : i18n.days}`;
     }
+    const flagsFor = (id) => this.events[id].reminders ? { ...eventFlags, reminder: "Reminders" } : eventFlags;
     adapter.getChannelsOf("events", async (_err, eventObjs) => {
       if (eventObjs) {
         for (let e = 0; e < (eventObjs == null ? void 0 : eventObjs.length); e++) {
           const eventObj = eventObjs[e];
           const evID = eventObj._id.split(".").pop() || "";
           if (this.events[evID]) {
+            const flags = flagsFor(evID);
             delete allEventIDs[evID];
             void adapter.getStatesAsync(`${eventObj._id}.*`).then((states) => {
               if (states) {
                 for (const stateId in states) {
-                  if (!eventFlags[stateId.split(".").pop() || ""]) {
+                  if (!flags[stateId.split(".").pop() || ""]) {
                     adapter.log.info(`delete flag ${stateId}`);
                     void adapter.delObjectAsync(stateId);
                   }
                 }
               }
             });
-            for (const id in eventFlags) {
-              this.addEventFlagObject(`${eventObj._id}.${id}`, eventFlags[id]);
+            for (const id in flags) {
+              this.addEventFlagObject(`${eventObj._id}.${id}`, flags[id]);
             }
           } else {
             adapter.log.info(`delete event state ${eventObj._id}`);
@@ -298,8 +318,9 @@ class EventManager {
             name: this.events[evID].name
           }
         });
-        for (const id in eventFlags) {
-          this.addEventFlagObject(`events.${evID}.${id}`, eventFlags[id]);
+        const flags = flagsFor(evID);
+        for (const id in flags) {
+          this.addEventFlagObject(`events.${evID}.${id}`, flags[id]);
         }
       }
     });
@@ -336,6 +357,10 @@ class EventManager {
           }
         };
       }
+    } else if (id.endsWith(".reminder")) {
+      obj.common.role = "json";
+      obj.common.desc = "Active and upcoming reminders";
+      obj.common.def = "{}";
     } else if (id.endsWith("data")) {
       obj.common.desc = "data as JSON";
       obj.common.role = "json";
@@ -378,9 +403,9 @@ class EventManager {
       this.events[evID].syncFlags();
     }
   }
-  resetAll() {
+  resetAll(refresh = false) {
     for (const evID in this.events) {
-      this.events[evID].reset();
+      this.events[evID].reset(refresh);
     }
   }
 }

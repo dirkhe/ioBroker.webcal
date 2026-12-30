@@ -46,6 +46,7 @@ class GoogleCalendarEvent extends import_calendarManager.CalendarEvent {
     }
   }
   getNextTimeObj(isFirstCall) {
+    var _a, _b;
     if (!this.googleEvent || !isFirstCall) {
       return null;
     }
@@ -69,7 +70,11 @@ class GoogleCalendarEvent extends import_calendarManager.CalendarEvent {
     } else {
       end = /* @__PURE__ */ new Date();
     }
+    const alarms = (_b = (_a = this.googleEvent.reminders) == null ? void 0 : _a.overrides) == null ? void 0 : _b.flatMap(
+      (reminder) => reminder.minutes == null ? [] : [start.getTime() - reminder.minutes * 6e4]
+    );
     return {
+      ...(alarms == null ? void 0 : alarms.length) && { alarms },
       startDate: start,
       endDate: end
     };

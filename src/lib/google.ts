@@ -48,7 +48,11 @@ export class GoogleCalendarEvent extends CalendarEvent {
         } else {
             end = new Date();
         }
+        const alarms = this.googleEvent.reminders?.overrides?.flatMap(reminder =>
+            reminder.minutes == null ? [] : [start.getTime() - reminder.minutes * 60_000],
+        );
         return {
+            ...(alarms?.length && { alarms }),
             startDate: start,
             endDate: end,
         };

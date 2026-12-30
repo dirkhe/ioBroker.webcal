@@ -167,6 +167,7 @@ export class IcalCalendarEvent extends CalendarEvent {
         if (!this.icalEvent) {
             return null;
         }
+        let item = this.icalEvent;
         if (this.recurIterator) {
             if (isFirstCall) {
                 this.recurIterator = this.icalEvent.iterator();
@@ -182,6 +183,7 @@ export class IcalCalendarEvent extends CalendarEvent {
                     start = details.startDate;
                     end = details.endDate;
                     if (details.item) {
+                        item = details.item;
                         itemSummary = details.item.summary || '';
                         itemDescription = details.item.description || '';
                     } else {
@@ -215,6 +217,20 @@ export class IcalCalendarEvent extends CalendarEvent {
             startDate: start.toJSDate(), //.local();
             endDate: end.toJSDate(), //.local();
         };
+        for (const alarm of item.component.getAllSubcomponents('valarm')) {
+            try {
+                const trigger = alarm.getFirstProperty('trigger');
+                const value = trigger?.getFirstValue();
+                if (value instanceof ICAL.Duration) {
+                    const base = trigger?.getParameter('related') === 'END' ? timeObj.endDate : timeObj.startDate;
+                    (timeObj.alarms ??= []).push(base.getTime() + value.toSeconds() * 1000);
+                } else if (value instanceof ICAL.Time) {
+                    (timeObj.alarms ??= []).push(value.toJSDate().getTime());
+                }
+            } catch (error) {
+                adapter.log.warn(`Ignoring invalid calendar reminder: ${String(error)}`);
+            }
+        }
         if (itemSummary !== undefined) {
             timeObj.summary = itemSummary;
         }

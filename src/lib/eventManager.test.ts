@@ -240,7 +240,7 @@ describe('eventManager', () => {
                 daysJSONPast: 0,
                 intervall: 0,
                 calendars: [],
-                events: [{ name: 'KeepMe' }, { name: 'NewOne', useIQontrol: true }],
+                events: [{ name: 'KeepMe' }, { name: 'NewOne', useIQontrol: true, reminders: 'CAL' }],
             });
 
             await new Promise(resolve => setImmediate(resolve));
@@ -248,6 +248,10 @@ describe('eventManager', () => {
             expect(mockAdapter.delObjectAsync).to.have.been.calledWith('webcal.0.events.DeleteMe', { recursive: true });
             expect(mockAdapter.delObjectAsync).to.have.been.calledWith('webcal.0.events.KeepMe.5');
             expect(database.hasObject('webcal.0.events.NewOne')).to.equal(true);
+
+            const reminder = database.getObject('webcal.0.events.NewOne.reminder') as ioBroker.StateObject;
+            expect(reminder.common).to.include({ role: 'json', type: 'string', write: false, def: '{}' });
+            expect(database.hasObject('webcal.0.events.KeepMe.reminder')).to.equal(false);
 
             const newOneAddEventObj = database.getObject('webcal.0.events.NewOne.addEvent') as ioBroker.StateObject;
             expect(newOneAddEventObj).to.not.equal(undefined);

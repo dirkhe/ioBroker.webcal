@@ -149,7 +149,7 @@ class Webcal extends utils.Adapter {
      */
     async addEvent(expression: string, summary: string): Promise<{ statusText: string; errNo: number }> {
         this.log.debug(`add event to calender: ${expression}`);
-        let terms = expression.split('@', 2);
+        const terms = expression.split('@', 2);
         expression = ` ${expression}`; // for formatting in msg
         const calendarName =
             terms.length > 1 ? terms[1] : this.eventManager.events[summary]?.defaultCalendar || undefined;
@@ -168,14 +168,24 @@ class Webcal extends utils.Adapter {
                 return { statusText: i18n.invalidDate + expression, errNo: 4 };
             }
         } else {
-            terms = terms[0].split(' - ');
-            let date = CalendarEvent.parseDateTime(terms[0]);
-            if (!date.year) {
+            // Consume both date separators before looking for the range separator (e.g. 2025-06-15-2025-06-16).
+            const endpoint = /^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}[^-]*/;
+            const input = terms[0].trim();
+            const start = input.match(endpoint)?.[0];
+            if (!start) {
                 return { statusText: i18n.invalidDate + expression, errNo: 2 };
             }
-            eventData.startDate = date;
-            if (terms[1]) {
-                date = CalendarEvent.parseDateTime(terms[1]);
+            const startDate = CalendarEvent.parseDateTime(start.trim());
+            if (!startDate.year) {
+                return { statusText: i18n.invalidDate + expression, errNo: 2 };
+            }
+            eventData.startDate = startDate;
+            if (start.length < input.length) {
+                const end = input.slice(start.length + 1).trim();
+                if (end.match(endpoint)?.[0] !== end) {
+                    return { statusText: i18n.invalidDate + expression, errNo: 3 };
+                }
+                const date = CalendarEvent.parseDateTime(end);
                 if (!date.year) {
                     return { statusText: i18n.invalidDate + expression, errNo: 3 };
                 }

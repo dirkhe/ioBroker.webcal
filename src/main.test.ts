@@ -204,6 +204,96 @@ describe('main (Webcal adapter)', () => {
             adapterInstance.calendarManager.addCalendar(fakeDavCal, 'davCal');
         });
 
+        const startDay = { year: 2025, month: 6, day: 15, hour: 0, minute: 0, second: 0, isDate: true };
+        const endDay = { ...startDay, day: 16 };
+        const startTime = { ...startDay, hour: 23, minute: 45, isDate: false };
+        const endTime = { ...endDay, hour: 0, minute: 15, isDate: false };
+
+        for (const [format, start, end, timeSeparator] of [
+            ['German', '15.06.2025', '16.06.2025', ' '],
+            ['short German', '15.6.25', '16.6.25', ' '],
+            ['US', '06/15/2025', '06/16/2025', ' '],
+            ['day first', '15/06/2025', '16/06/2025', ' '],
+            ['ISO', '2025-06-15', '2025-06-16', 'T'],
+            ['ISO with space', '2025-06-15', '2025-06-16', ' '],
+            ['mixed', '15.06.2025', '2025-06-16', ' '],
+            ['reverse mixed', '2025-06-15', '16.06.2025', ' '],
+        ]) {
+            it(`parses ${format} dates and times with and without a range or calendar`, async () => {
+                adapterInstance.calendarManager.addCalendar(fakeGoogleCal, 'work-calendar');
+                for (const withCalendar of [false, true]) {
+                    const target = withCalendar ? fakeGoogleCal : fakeDavCal;
+                    const other = withCalendar ? fakeDavCal : fakeGoogleCal;
+                    const suffix = withCalendar ? '@work-calendar' : '';
+                    for (const timedStart of [false, true]) {
+                        const from = timedStart ? `${start}${timeSeparator}23:45` : start;
+                        const startDate = timedStart ? startTime : startDay;
+                        const check = async (input: string, endDate?: webcal.IEventDateTime): Promise<void> => {
+                            const expression = input + suffix;
+                            const result = await adapterInstance.addEvent(expression, 'Meeting');
+                            expect(result.errNo, expression).to.equal(0);
+                            expect(target.addEvent.callCount, expression).to.equal(1);
+                            expect(other.addEvent.callCount, expression).to.equal(0);
+                            expect(target.addEvent.firstCall.args[0], expression).to.deep.equal({
+                                summary: 'Meeting',
+                                startDate,
+                                ...(endDate ? { endDate } : {}),
+                            });
+                            target.addEvent.resetHistory();
+                        };
+                        await check(from);
+                        for (const separator of ['-', ' - ', '- ', ' -', '  -   ', '\t-\t']) {
+                            await check(from + separator + end, endDay);
+                            await check(`${from}${separator}${end}${timeSeparator}00:15`, endTime);
+                        }
+                    }
+                }
+            });
+        }
+
+        it('distinguishes midnight from an all-day date and preserves identical times', async () => {
+            const midnight = { ...startDay, isDate: false };
+            await adapterInstance.addEvent('15.06.2025 00:00-15.06.2025 00:00', 'Reminder');
+            expect(fakeDavCal.addEvent.firstCall.args[0]).to.deep.equal({
+                summary: 'Reminder',
+                startDate: midnight,
+                endDate: midnight,
+            });
+        });
+
+        it('uses the event default calendar unless an explicit calendar overrides it', async () => {
+            adapterInstance.calendarManager.addCalendar(fakeGoogleCal, 'work');
+            adapterInstance.eventManager.events.Meeting = { defaultCalendar: 'work' };
+            const input = '15.6.25 1:15 pm-15.6.25 2:30 pm';
+            await adapterInstance.addEvent(input, 'Meeting');
+            await adapterInstance.addEvent(`${input}@davCal`, 'Meeting');
+            for (const cal of [fakeGoogleCal, fakeDavCal]) {
+                expect(cal.addEvent).to.have.been.calledOnce;
+                expect(cal.addEvent.firstCall.args[0]).to.deep.equal({
+                    summary: 'Meeting',
+                    startDate: { ...startDay, hour: 13, minute: 15, isDate: false },
+                    endDate: { ...startDay, hour: 14, minute: 30, isDate: false },
+                });
+            }
+        });
+
+        it('rejects malformed ranges and unknown calendars without writing events', async () => {
+            for (const [input, code] of [
+                ['invalid-15.06.2025', 2],
+                ['-15.06.2025', 2],
+                ['15.06.2025-invalid', 3],
+                ['2025-06-15T10:00-bad@davCal', 3],
+                ['15.06.2025-', 3],
+                ['2025-06-15 - ', 3],
+                ['15.06.2025-16.06.2025-17.06.2025', 3],
+                ['15.06.2025-16.06.2025@unknown', 5],
+            ] as const) {
+                const result = await adapterInstance.addEvent(input, 'Meeting');
+                expect(result.errNo, input).to.equal(code);
+                expect(fakeDavCal.addEvent.callCount, input).to.equal(0);
+            }
+        });
+
         it('adds relative day event and date-range event', async () => {
             clock = sinon.useFakeTimers({
                 now: new Date(2025, 5, 10, 12, 0, 0).getTime(),

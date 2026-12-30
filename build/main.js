@@ -157,9 +157,9 @@ class Webcal extends utils.Adapter {
    * @returns statusObject
    */
   async addEvent(expression, summary) {
-    var _a;
+    var _a, _b, _c;
     this.log.debug(`add event to calender: ${expression}`);
-    let terms = expression.split("@", 2);
+    const terms = expression.split("@", 2);
     expression = ` ${expression}`;
     const calendarName = terms.length > 1 ? terms[1] : ((_a = this.eventManager.events[summary]) == null ? void 0 : _a.defaultCalendar) || void 0;
     const eventData = {
@@ -174,14 +174,23 @@ class Webcal extends utils.Adapter {
         return { statusText: i18n.invalidDate + expression, errNo: 4 };
       }
     } else {
-      terms = terms[0].split(" - ");
-      let date = import_calendarManager.CalendarEvent.parseDateTime(terms[0]);
-      if (!date.year) {
+      const endpoint = /^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}[^-]*/;
+      const input = terms[0].trim();
+      const start = (_b = input.match(endpoint)) == null ? void 0 : _b[0];
+      if (!start) {
         return { statusText: i18n.invalidDate + expression, errNo: 2 };
       }
-      eventData.startDate = date;
-      if (terms[1]) {
-        date = import_calendarManager.CalendarEvent.parseDateTime(terms[1]);
+      const startDate = import_calendarManager.CalendarEvent.parseDateTime(start.trim());
+      if (!startDate.year) {
+        return { statusText: i18n.invalidDate + expression, errNo: 2 };
+      }
+      eventData.startDate = startDate;
+      if (start.length < input.length) {
+        const end = input.slice(start.length + 1).trim();
+        if (((_c = end.match(endpoint)) == null ? void 0 : _c[0]) !== end) {
+          return { statusText: i18n.invalidDate + expression, errNo: 3 };
+        }
+        const date = import_calendarManager.CalendarEvent.parseDateTime(end);
         if (!date.year) {
           return { statusText: i18n.invalidDate + expression, errNo: 3 };
         }

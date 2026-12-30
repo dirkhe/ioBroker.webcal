@@ -324,7 +324,7 @@ class CalendarManager {
     if (!calendar) {
       return { message: i18n.couldNotFoundCalendar + calendarName, errNo: 1, ok: false };
     }
-    adapter.log.debug(`add Event to ${calendar.name}: ${JSON.stringify(data)}`);
+    adapter.log.info(`add Event to ${calendar.name}: ${JSON.stringify(data)}`);
     return calendar.addEvent(data);
   }
 }

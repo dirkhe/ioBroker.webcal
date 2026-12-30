@@ -83,9 +83,11 @@
         "url": "https://github.com/dirkhe/ioBroker.webcal/issues"
     },
     "readmeFilename": "README.md",
-    "workspaces": [
-        "tools/lint"
-    ],
+    "workspaces": {
+        "packages": [
+            "tools/lint"
+        ]
+    },
     "overrides": {
         "ts-api-utils": {
             "typescript": "~6.0.2"

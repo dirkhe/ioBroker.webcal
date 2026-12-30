@@ -237,7 +237,7 @@ This project uses the following components:
   ### **WORK IN PROGRESS**
   * ()
 -->
-### **WORK IN PROGRESS**
+### 1.7.0 (2026-12-30)
 * (dirkhe) Add [per-event reminders](#reminders) with manual schedules and calendar alarms (#130)
 * (dirkhe) extend handling of dateparsing on addEvent
 * (dirkhe) update typescript to 7.1.2
@@ -268,9 +268,6 @@ This project uses the following components:
 ### 1.4.0 (2025-01-12)
 * (dirkhe) add color,location and organizer for craeting Event
 * (dirkhe) add fix for invalid apple calender data
-
-### 1.3.13 (2025-01-03)
-* (dirkhe) use internally node20
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
